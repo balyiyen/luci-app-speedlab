@@ -12,7 +12,9 @@ official Ookla CLI if you install it yourself.
 Test engines are **downloaded on demand into RAM** when you press a button, so
 unused tests take no flash space and nothing is written to NAND while testing.
 
-![SpeedLab overview](docs/speedlab-overview.png)
+![SpeedLab overview](docs/speedlab-overview.jpg)
+
+![SpeedLab results](docs/speedlab-result.jpg)
 
 ---
 
