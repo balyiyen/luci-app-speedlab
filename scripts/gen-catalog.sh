@@ -6,7 +6,7 @@
 set -e
 
 BASE="${BASE:-https://raw.githubusercontent.com/balyiyen/luci-app-speedlab/v1.0.0/}"
-OUT="root/usr/share/speedlab/catalog.json"
+OUT="luci-app-speedlab/root/usr/share/speedlab/catalog.json"
 LIST="scripts/engines.list"
 
 [ -f "$LIST" ] || { echo "missing $LIST" >&2; exit 1; }

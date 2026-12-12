@@ -3,7 +3,7 @@
 # Fail the build when catalog.json no longer matches engines/*.sh.
 set -e
 
-CATALOG="root/usr/share/speedlab/catalog.json"
+CATALOG="luci-app-speedlab/root/usr/share/speedlab/catalog.json"
 LIST="scripts/engines.list"
 
 [ -f "$CATALOG" ] || { echo "missing $CATALOG" >&2; exit 1; }

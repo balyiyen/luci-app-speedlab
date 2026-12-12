@@ -1,0 +1,136 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# SpeedLab core helper.
+#
+# Engine files are tiny shell scripts fetched on demand into RAM
+# (/tmp/speedlab, tmpfs) and verified with SHA-256 before they run.
+# Nothing is written to flash.
+#
+# Usage:
+#   speedlab fetch <id> <url> [sha256]   download + verify an engine
+#   speedlab run   <id>                  run an already fetched engine
+#   speedlab installed <id>              exit 0 when engine is fetched
+#   speedlab clean                       drop fetched engines and results
+#
+# Engine contract: the engine prints KEY=VALUE lines on stdout and must
+# end with either "ok=1" or "ok=0" plus "err=<message>".
+
+LC_ALL=C
+export LC_ALL
+
+CORE_DIR="/tmp/speedlab"
+ENG_DIR="$CORE_DIR/engines"
+OUT_DIR="$CORE_DIR/out"
+
+sl_help() {
+    sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+sl_sha() {
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum "$1" 2>/dev/null | awk '{print $1}'
+    elif command -v openssl >/dev/null 2>&1; then
+        openssl dgst -sha256 "$1" 2>/dev/null | awk '{print $NF}'
+    fi
+}
+
+sl_download() {
+    url="$1"
+    dst="$2"
+
+    if command -v curl >/dev/null 2>&1; then
+        curl -4 -fsSL --connect-timeout 10 --max-time 60 \
+            --retry 2 --retry-delay 1 -o "$dst" "$url" 2>/dev/null
+    elif command -v wget >/dev/null 2>&1; then
+        wget -q -T 60 -O "$dst" "$url" 2>/dev/null
+    elif command -v uclient-fetch >/dev/null 2>&1; then
+        uclient-fetch -q -O "$dst" "$url" 2>/dev/null
+    else
+        return 127
+    fi
+}
+
+case "$1" in
+    fetch)
+        id="$2"
+        url="$3"
+        sha="$4"
+
+        [ -n "$id" ] || { echo "err=missing engine id"; exit 2; }
+        [ -n "$url" ] || { echo "err=missing engine url"; exit 2; }
+
+        case "$id" in
+            *[!a-z0-9_-]*) echo "err=invalid engine id"; exit 2 ;;
+        esac
+
+        mkdir -p "$ENG_DIR" || exit 1
+        tmp="$ENG_DIR/$id.sh.part"
+        rm -f "$tmp"
+
+        if ! sl_download "$url" "$tmp"; then
+            rm -f "$tmp"
+            echo "err=engine download failed"
+            exit 4
+        fi
+
+        if [ ! -s "$tmp" ]; then
+            rm -f "$tmp"
+            echo "err=engine file is empty"
+            exit 4
+        fi
+
+        # Refuse anything that is not a shell script (defence in depth).
+        head -c 2 "$tmp" 2>/dev/null | grep -q '#!' || {
+            rm -f "$tmp"
+            echo "err=engine is not a script"
+            exit 4
+        }
+
+        if [ -n "$sha" ]; then
+            got=$(sl_sha "$tmp")
+            if [ "$got" != "$sha" ]; then
+                rm -f "$tmp"
+                echo "err=engine checksum mismatch"
+                exit 5
+            fi
+        fi
+
+        mv -f "$tmp" "$ENG_DIR/$id.sh" || exit 1
+        chmod 700 "$ENG_DIR/$id.sh"
+        echo "ok=1"
+        ;;
+
+    run)
+        id="$2"
+        eng="$ENG_DIR/$id.sh"
+
+        [ -f "$eng" ] || { echo "err=engine not fetched"; exit 3; }
+
+        mkdir -p "$OUT_DIR" || exit 1
+        : > "$OUT_DIR/$id.out"
+        echo $$ > "$OUT_DIR/$id.pid"
+
+        sh "$eng" > "$OUT_DIR/$id.out" 2>/dev/null
+        rc=$?
+
+        rm -f "$OUT_DIR/$id.pid"
+        rm -f "$CORE_DIR/busy"
+        exit $rc
+        ;;
+
+    installed)
+        [ -f "$ENG_DIR/$2.sh" ] && exit 0
+        exit 1
+        ;;
+
+    clean)
+        # The whole tree lives in tmpfs; removing it frees RAM only.
+        rm -rf "$CORE_DIR"
+        echo "ok=1"
+        ;;
+
+    *)
+        sl_help
+        exit 2
+        ;;
+esac

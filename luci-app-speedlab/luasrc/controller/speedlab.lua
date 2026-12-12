@@ -148,8 +148,8 @@ function is_busy()
             fs.unlink(BUSY)
             return nil
         end
-        -- Give the engine time to write its pid file after the fork.
-        if age < 10 then return id end
+        -- Give the engine time to fetch and write its pid file.
+        if age < 30 then return id end
         fs.unlink(BUSY)
         return nil
     end
@@ -263,6 +263,7 @@ local function start_engine(id)
         return false, msg
     end
 
+    fs.writefile(BUSY, id .. ":" .. os.time())
     fs.writefile(CURRENT, id)
     fs.unlink(OUT_DIR .. "/" .. id .. ".out")
 

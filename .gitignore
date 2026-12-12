@@ -1,5 +1,5 @@
-bin/
-logs/
+/bin/
+/logs/
 *.ipk
 *.tar.gz
-tmp/
+/tmp/
