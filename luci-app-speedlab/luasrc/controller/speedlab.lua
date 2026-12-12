@@ -27,7 +27,7 @@ local SITE_RE = "^[a-z0-9_%-]+$"
 
 function index()
     entry({"admin", "services", "speedlab"},
-          template("speedlab/main"), _("SpeedLab"), 60).dependent = false
+          template("speedlab/main"), _("⚡ SpeedLab"), 60).dependent = false
 
     entry({"admin", "services", "speedlab", "api"},
           call("action_api")).leaf = true
