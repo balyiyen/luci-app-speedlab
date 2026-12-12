@@ -404,6 +404,25 @@ local cat   = sl.load_catalog()
     });
 
     render();
+
+    // Restore state after a reload: a running test keeps polling and the
+    // last result is shown again.
+    api({ op: 'status' }).then(function (d) {
+        if (d.status === 'running') {
+            setBusy(true, d.id);
+            var b = el('sl_btn_' + d.id);
+            if (b) b.textContent = '⏳ ' + t('running');
+            polls = 0;
+            setTimeout(poll, 1200);
+            return;
+        }
+        if (d.status === 'ok' || d.status === 'err') {
+            var e = CATALOG.engines.filter(function (x) { return x.id === d.id; })[0];
+            if (!e) return;
+            markInstalled(e.id);
+            if (d.status === 'ok') result(e, d); else showError(e, d.msg);
+        }
+    }).catch(function () {});
 })();
 </script>
 

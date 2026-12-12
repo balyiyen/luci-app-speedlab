@@ -5,7 +5,7 @@
 
 set -e
 
-BASE="${BASE:-https://raw.githubusercontent.com/balyiyen/luci-app-speedlab/v1.0.0/}"
+BASE="${BASE:-https://raw.githubusercontent.com/balyiyen/luci-app-speedlab/v1.0.1/}"
 OUT="luci-app-speedlab/root/usr/share/speedlab/catalog.json"
 LIST="scripts/engines.list"
 
