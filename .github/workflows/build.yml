@@ -58,5 +58,5 @@ jobs:
         with:
           files: |
             dist/**/*.ipk
-            root/usr/share/speedlab/catalog.json
+            luci-app-speedlab/root/usr/share/speedlab/catalog.json
           generate_release_notes: true
