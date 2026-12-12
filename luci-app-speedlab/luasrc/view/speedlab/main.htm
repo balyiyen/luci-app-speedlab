@@ -60,7 +60,33 @@ local cat   = sl.load_catalog()
 #sl_page .sl-tg { text-decoration: none; border: 1px solid rgba(127,127,127,.4); border-radius: 7px; padding: 4px 9px; }
 #sl_page .sl-clean { margin-left: auto; cursor: pointer; background: transparent; border: 1px solid rgba(127,127,127,.4); border-radius: 7px; padding: 4px 9px; font: inherit; font-size: 11px; }
 @keyframes sl-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(52,152,219,.45); } 50% { box-shadow: 0 0 0 6px rgba(52,152,219,0); } }
-@media (prefers-reduced-motion: reduce) { #sl_page .sl-btn { animation: none !important; transition: none !important; } }
+
+/* Running dial: an Ookla-style half gauge shown while a test is in flight. */
+#sl_page .sl-card.sl-live { border-color: var(--sl-c, #3498db); box-shadow: inset 0 0 0 1px var(--sl-c, #3498db); }
+#sl_page .sl-gauge { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 2px 0 4px; }
+#sl_page .sl-gauge svg { width: 100%; max-width: 200px; height: auto; display: block; }
+#sl_page .sl-gauge .sl-arc { fill: none; stroke: currentColor; stroke-opacity: .16; stroke-width: 9; stroke-linecap: round; }
+#sl_page .sl-gauge .sl-sweep {
+    fill: none; stroke: var(--sl-c, #3498db); stroke-width: 9; stroke-linecap: round;
+    stroke-dasharray: 54 300; animation: sl-sweep 1.7s linear infinite;
+}
+#sl_page .sl-gauge .sl-ticks line { stroke: currentColor; stroke-opacity: .4; stroke-width: 2; stroke-linecap: round; }
+#sl_page .sl-gauge .sl-needle { transform-origin: 110px 110px; animation: sl-needle 1.7s ease-in-out infinite; }
+#sl_page .sl-gauge .sl-needle line { stroke: var(--sl-c, #3498db); stroke-width: 3; stroke-linecap: round; }
+#sl_page .sl-gauge .sl-needle circle { fill: var(--sl-c, #3498db); }
+#sl_page .sl-gtx { font-size: 11px; letter-spacing: .6px; text-transform: uppercase; opacity: .8; display: flex; align-items: center; }
+#sl_page .sl-dots i {
+    display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: currentColor;
+    margin-left: 3px; opacity: .15; animation: sl-dot 1.2s ease-in-out infinite;
+}
+#sl_page .sl-dots i:nth-child(2) { animation-delay: .2s; }
+#sl_page .sl-dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes sl-sweep { from { stroke-dashoffset: 300; } to { stroke-dashoffset: 0; } }
+@keyframes sl-needle { 0%, 100% { transform: rotate(-68deg); } 50% { transform: rotate(68deg); } }
+@keyframes sl-dot { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+    #sl_page .sl-btn, #sl_page .sl-gauge .sl-sweep, #sl_page .sl-gauge .sl-needle, #sl_page .sl-dots i { animation: none !important; transition: none !important; }
+}
 </style>
 
 <div class="cbi-map" id="sl_page">
@@ -178,6 +204,41 @@ local cat   = sl.load_catalog()
         ookla: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M3 20V10"/><path d="M9 20V4"/><path d="M15 20v-7"/><path d="M21 20V7"/></svg>'
     };
 
+    var GAUGE_SVG = (function () {
+        var ticks = '';
+        for (var i = 0; i <= 12; i++) {
+            var a = Math.PI + (i / 12) * Math.PI;
+            var r1 = (i % 3 === 0) ? 66 : 71, r2 = 78;
+            ticks += '<line x1="' + (110 + Math.cos(a) * r1).toFixed(1) + '" y1="' + (110 + Math.sin(a) * r1).toFixed(1) +
+                     '" x2="' + (110 + Math.cos(a) * r2).toFixed(1) + '" y2="' + (110 + Math.sin(a) * r2).toFixed(1) + '"/>';
+        }
+        return '<svg viewBox="0 0 220 126" aria-hidden="true">' +
+            '<path class="sl-arc" d="M20 110a90 90 0 0 1 180 0"/>' +
+            '<path class="sl-sweep" d="M20 110a90 90 0 0 1 180 0"/>' +
+            '<g class="sl-ticks">' + ticks + '</g>' +
+            '<g class="sl-needle"><line x1="110" y1="110" x2="110" y2="42"/><circle cx="110" cy="110" r="6"/></g>' +
+            '</svg>';
+    })();
+
+    var gaugeKey = 'running';
+
+    function gauge(e, key) {
+        if (key) gaugeKey = key;
+        var out = el('sl_out_' + e.id);
+        if (!out) return;
+        out.innerHTML = '<div class="sl-gauge">' + GAUGE_SVG +
+            '<div class="sl-gtx"><span id="sl_glab">' + esc(t(gaugeKey)) + '</span>' +
+            '<span class="sl-dots"><i></i><i></i><i></i></span></div></div>';
+        var lab = el('sl_glab');
+        if (lab) lab.setAttribute('aria-live', 'polite');
+    }
+
+    function gaugeLabel(key) {
+        gaugeKey = key;
+        var lab = el('sl_glab');
+        if (lab) lab.textContent = t(key);
+    }
+
     function card(e) {
         var c = document.createElement('div');
         c.className = 'sl-card';
@@ -242,6 +303,8 @@ local cat   = sl.load_catalog()
             if (!b) return;
             b.textContent = b.classList.contains('pending') ? '⤓ ' + t('run') : '▶ ' + t('run');
         });
+        var glab = el('sl_glab');
+        if (glab) glab.textContent = t(gaugeKey);
     }
 
     function api(params) {
@@ -262,10 +325,14 @@ local cat   = sl.load_catalog()
             if (!b) return;
             b.disabled = on;
             b.classList.remove('running');
+            var c = el('sl_card_' + e.id);
+            if (c) c.classList.remove('sl-live');
         });
         if (on && id) {
             var b = el('sl_btn_' + id);
             if (b) b.classList.add('running');
+            var c = el('sl_card_' + id);
+            if (c) c.classList.add('sl-live');
         }
     }
 
@@ -319,7 +386,7 @@ local cat   = sl.load_catalog()
         var b = el('sl_btn_' + id);
         if (b) {
             b.classList.remove('pending');
-            b.textContent = '▶ ' + t('run');
+            if (!busy) b.textContent = '▶ ' + t('run');
         }
     }
 
@@ -355,6 +422,7 @@ local cat   = sl.load_catalog()
         var b = el('sl_btn_' + id);
         if (b) b.textContent = '⏳ ' + t(e.installed ? 'running' : 'fetch');
         el('sl_out_' + id).innerHTML = '';
+        gauge(e, e.installed ? 'running' : 'fetch');
 
         api({ op: 'run', id: id }).then(function (d) {
             if (d.status !== 'ok') {
@@ -364,6 +432,7 @@ local cat   = sl.load_catalog()
                 return;
             }
             if (b) b.textContent = '⏳ ' + t('running');
+            gaugeLabel('running');
             markInstalled(id);
             polls = 0;
             setTimeout(poll, 700);
@@ -412,6 +481,8 @@ local cat   = sl.load_catalog()
             setBusy(true, d.id);
             var b = el('sl_btn_' + d.id);
             if (b) b.textContent = '⏳ ' + t('running');
+            var e = CATALOG.engines.filter(function (x) { return x.id === d.id; })[0];
+            if (e) gauge(e, 'running');
             polls = 0;
             setTimeout(poll, 1200);
             return;

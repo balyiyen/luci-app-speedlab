@@ -31,6 +31,8 @@ unused tests take no flash space and nothing is written to NAND while testing.
   Ookla'nın ikili dosyası lisansı gereği paketle **dağıtılmaz**.
 - Sonuçlar tarayıcıda canlı güncellenir; testler arka planda çalışır, sayfayı
   kapatsanız da devam eder.
+- Test sürerken kartta Ookla tarzı yarım daire kadran döner; test bitince
+  yerini sonuç kartına bırakır.
 - Arayüz **TR / EN** dillerini destekler, seçim tarayıcıda saklanır.
 
 ### On-demand motorlar (NAND dostu)
@@ -52,7 +54,7 @@ indirilir, SHA-256 ile doğrulanır ve `/tmp` (RAM) içinde çalıştırılır.
 2. Router'a kopyalayıp kurun:
 
 ```sh
-opkg install /tmp/luci-app-speedlab_1.0.2-r1_all.ipk
+opkg install /tmp/luci-app-speedlab_1.0.3-r1_all.ipk
 ```
 
 Paket mimariden bağımsızdır (`all`), bu yüzden tek dosya tüm router'larda
@@ -94,7 +96,7 @@ Motor sözleşmesi: `KEY=VALUE` satırları basar, en sonda `ok=1` (veya hata i�
 - Ölçümler doğrudan ilgili platformun sunucusuna gider; SpeedLab kendi sunucusuna
   hiçbir veri göndermez.
 - İndirmeler `/dev/null`'a yapılır, yükleme gövdesi RAM'de üretilir.
-- Motorlar yalnızca sabitlenmiş bir sürüm etiketinden (`v1.0.2`) çekilir ve
+- Motorlar yalnızca sabitlenmiş bir sürüm etiketinden (`v1.0.3`) çekilir ve
   SHA-256 doğrulanmadan çalıştırılmaz.
 - TikTok yükleme ucu WAF tarafından kesilebilir; bu durumda arayüz "ölçülemedi"
   gösterir. Bu normaldir.
@@ -136,6 +138,8 @@ MIT — ayrıntılar [LICENSE](LICENSE).
   The Ookla binary is **not** redistributed because its licence forbids it.
 - Results update live in the browser; tests run in the background and survive
   page reloads.
+- While a test runs, an Ookla-style half-dial animates on the card; the
+  result replaces it when the test finishes.
 - UI supports **TR / EN**, the choice is stored in the browser.
 
 ### On-demand engines (flash friendly)
@@ -157,7 +161,7 @@ faded with a `⤓` mark. Pressing one downloads **only that test's engine**
 2. Copy it to the router and install:
 
 ```sh
-opkg install /tmp/luci-app-speedlab_1.0.2-r1_all.ipk
+opkg install /tmp/luci-app-speedlab_1.0.3-r1_all.ipk
 ```
 
 The package is architecture independent (`all`), so one file works on every
@@ -196,7 +200,7 @@ Engine contract: print `KEY=VALUE` lines and finish with `ok=1` (or `ok=0` plus
 - Measurements go straight to the platform's own servers; SpeedLab never sends
   data to a server of its own.
 - Downloads go to `/dev/null`; upload bodies are generated in RAM.
-- Engines are fetched from a pinned release tag (`v1.0.2`) and never run without
+- Engines are fetched from a pinned release tag (`v1.0.3`) and never run without
   a SHA-256 match.
 - TikTok's upload endpoint may be cut by its WAF; the UI then shows “not
   measured”. That is expected.
