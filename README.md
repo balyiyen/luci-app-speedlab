@@ -1,0 +1,230 @@
+# SpeedLab
+
+🇹🇷 [Türkçe](#türkçe) · 🇬🇧 [English](#english)
+
+[![build](https://github.com/balyiyen/luci-app-speedlab/actions/workflows/build.yml/badge.svg)](https://github.com/balyiyen/luci-app-speedlab/actions/workflows/build.yml)
+
+**SpeedLab** is a small LuCI app that measures how fast *the sites you actually
+use* load, not just a generic speed-test server. It ships three platform tests
+(YouTube, Instagram, TikTok), a general line test, and optional support for the
+official Ookla CLI if you install it yourself.
+
+Test engines are **downloaded on demand into RAM** when you press a button, so
+unused tests take no flash space and nothing is written to NAND while testing.
+
+![SpeedLab overview](docs/speedlab-overview.png)
+
+---
+
+## Türkçe
+
+### Ne yapar?
+
+- **YouTube / Instagram / TikTok** testleri: ölçüm doğrudan platformun kendi
+  CDN'ine yapılır. Gerçek indirme hızı, TTFB, toplam süre ve yükleme hızı
+  raporlanır.
+- **Genel hız**: Cloudflare hız uçlarıyla hat testi (25 MB indirme, 5 MB
+  yükleme, TCP gecikmesi).
+- **Ookla (isteğe bağlı)**: resmî `speedtest` CLI kuruluysa onu kullanır.
+  Ookla'nın ikili dosyası lisansı gereği paketle **dağıtılmaz**.
+- Sonuçlar tarayıcıda canlı güncellenir; testler arka planda çalışır, sayfayı
+  kapatsanız da devam eder.
+- Arayüz **TR / EN** dillerini destekler, seçim tarayıcıda saklanır.
+
+### On-demand motorlar (NAND dostu)
+
+Paket yalnızca arayüzü ve `speedlab` çekirdeğini taşır (~35 KB). Butonlar başta
+soluk görünür ve `⤓` işareti taşır. Basınca **yalnızca o testin motoru** (2–5 KB)
+indirilir, SHA-256 ile doğrulanır ve `/tmp` (RAM) içinde çalıştırılır.
+
+- NAND'a hiçbir şey yazılmaz.
+- Kullanılmayan test kodu cihazda durmaz.
+- "RAM'deki motorları temizle" düğmesi her şeyi siler.
+- Motor indirme adresi `uci` ile değiştirilebilir:
+  `uci set speedlab.main.engine_base='https://.../main/'`
+
+### Kurulum
+
+1. [Releases](https://github.com/balyiyen/luci-app-speedlab/releases) sayfasından
+   `luci-app-speedlab_*.ipk` dosyasını indirin.
+2. Router'a kopyalayıp kurun:
+
+```sh
+opkg install /tmp/luci-app-speedlab_1.0.0-r1_all.ipk
+```
+
+Paket mimariden bağımsızdır (`all`), bu yüzden tek dosya tüm router'larda
+çalışır. `curl` bağımlılığı otomatik kurulur.
+
+Alternatif olarak LuCI'de **System → Software → Upload Package** ile de
+yükleyebilirsiniz.
+
+Kurulumdan sonra **Services → SpeedLab** menüsünde görünür.
+
+### Kendi testinizi ekleyin
+
+`/etc/speedlab/engines.d/*.json` dosyalarına kendi tanımlarınızı bırakabilirsiniz:
+
+```json
+{
+  "base": "https://example.com/speedlab/",
+  "engines": [
+    {
+      "id": "mysite",
+      "name": "My Site",
+      "group": "platform",
+      "color": "#8e44ad",
+      "desc": "My own CDN test",
+      "path": "engines/mysite.sh",
+      "sha256": "<motorun sha256 değeri>",
+      "size": 2500
+    }
+  ]
+}
+```
+
+Motor sözleşmesi: `KEY=VALUE` satırları basar, en sonda `ok=1` (veya hata için
+`ok=0` + `err=mesaj`) yazar. Kullanılan anahtarlar `engines/*.sh` dosyalarında
+örneklenmiştir.
+
+### Gizlilik ve kaynak kullanımı
+
+- Ölçümler doğrudan ilgili platformun sunucusuna gider; SpeedLab kendi sunucusuna
+  hiçbir veri göndermez.
+- İndirmeler `/dev/null`'a yapılır, yükleme gövdesi RAM'de üretilir.
+- Motorlar yalnızca sabitlenmiş bir sürüm etiketinden (`v1.0.0`) çekilir ve
+  SHA-256 doğrulanmadan çalıştırılmaz.
+- TikTok yükleme ucu WAF tarafından kesilebilir; bu durumda arayüz "ölçülemedi"
+  gösterir. Bu normaldir.
+
+### Geliştirme
+
+Depo kökü bir OpenWrt feed'i olarak kullanılabilir:
+
+```sh
+echo "src-git speedlab https://github.com/balyiyen/luci-app-speedlab.git" >> feeds.conf.default
+./scripts/feeds update speedlab && ./scripts/feeds install luci-app-speedlab
+make menuconfig   # LuCI → Applications → luci-app-speedlab
+```
+
+Motor kataloğunu güncelledikten sonra:
+
+```sh
+sh scripts/gen-catalog.sh
+sh scripts/check-engines.sh
+```
+
+GitHub Actions her push'ta ipk üretir, `v*` etiketinde Releases'e ekler.
+
+### Lisans
+
+MIT — ayrıntılar [LICENSE](LICENSE).
+
+---
+
+## English
+
+### What it does
+
+- **YouTube / Instagram / TikTok** tests measure against each platform's own
+  CDN: real download speed, TTFB, total time and upload speed.
+- **General** test uses Cloudflare's speed endpoints (25 MB down, 5 MB up, TCP
+  latency).
+- **Ookla (optional)** uses the official `speedtest` CLI if you installed it.
+  The Ookla binary is **not** redistributed because its licence forbids it.
+- Results update live in the browser; tests run in the background and survive
+  page reloads.
+- UI supports **TR / EN**, the choice is stored in the browser.
+
+### On-demand engines (flash friendly)
+
+The package only carries the UI and the `speedlab` core (~35 KB). Buttons start
+faded with a `⤓` mark. Pressing one downloads **only that test's engine**
+(2–5 KB), verifies its SHA-256 and runs it from `/tmp` (RAM).
+
+- Nothing is written to flash.
+- Unused test code never sits on the device.
+- “Clear engines from RAM” removes everything.
+- The engine base URL can be overridden:
+  `uci set speedlab.main.engine_base='https://.../main/'`
+
+### Install
+
+1. Grab `luci-app-speedlab_*.ipk` from
+   [Releases](https://github.com/balyiyen/luci-app-speedlab/releases).
+2. Copy it to the router and install:
+
+```sh
+opkg install /tmp/luci-app-speedlab_1.0.0-r1_all.ipk
+```
+
+The package is architecture independent (`all`), so one file works on every
+router. The `curl` dependency is installed automatically.
+
+You can also upload it from **System → Software → Upload Package** in LuCI.
+After installation it appears under **Services → SpeedLab**.
+
+### Add your own test
+
+Drop JSON files into `/etc/speedlab/engines.d/`:
+
+```json
+{
+  "base": "https://example.com/speedlab/",
+  "engines": [
+    {
+      "id": "mysite",
+      "name": "My Site",
+      "group": "platform",
+      "color": "#8e44ad",
+      "desc": "My own CDN test",
+      "path": "engines/mysite.sh",
+      "sha256": "<sha256 of the engine>",
+      "size": 2500
+    }
+  ]
+}
+```
+
+Engine contract: print `KEY=VALUE` lines and finish with `ok=1` (or `ok=0` plus
+`err=message`). See `engines/*.sh` for all supported keys.
+
+### Privacy and resource use
+
+- Measurements go straight to the platform's own servers; SpeedLab never sends
+  data to a server of its own.
+- Downloads go to `/dev/null`; upload bodies are generated in RAM.
+- Engines are fetched from a pinned release tag (`v1.0.0`) and never run without
+  a SHA-256 match.
+- TikTok's upload endpoint may be cut by its WAF; the UI then shows “not
+  measured”. That is expected.
+
+### Development
+
+The repository root works as an OpenWrt feed:
+
+```sh
+echo "src-git speedlab https://github.com/balyiyen/luci-app-speedlab.git" >> feeds.conf.default
+./scripts/feeds update speedlab && ./scripts/feeds install luci-app-speedlab
+make menuconfig   # LuCI → Applications → luci-app-speedlab
+```
+
+After touching an engine:
+
+```sh
+sh scripts/gen-catalog.sh
+sh scripts/check-engines.sh
+```
+
+GitHub Actions builds an ipk on every push and attaches it to Releases on `v*`
+tags.
+
+### Licence
+
+MIT — see [LICENSE](LICENSE).
+
+---
+
+💬 [Telegram](https://t.me/yeb_dbm)
+
+> This project was built with vibecoding.

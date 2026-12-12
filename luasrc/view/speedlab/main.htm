@@ -1,0 +1,410 @@
+<%#
+ SPDX-License-Identifier: MIT
+ SpeedLab - main view
+-%>
+<%+header%>
+
+<%
+local jsonc = require "luci.jsonc"
+local sl    = require "luci.controller.speedlab"
+local cat   = sl.load_catalog()
+-%>
+
+<style>
+#sl_page { max-width: 1100px; }
+#sl_page .sl-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+#sl_page .sl-lang { display: inline-flex; border: 1px solid rgba(127,127,127,.4); border-radius: 8px; overflow: hidden; }
+#sl_page .sl-lang button {
+    background: transparent; border: 0; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer; opacity: .6;
+}
+#sl_page .sl-lang button.on { background: rgba(52,152,219,.18); opacity: 1; font-weight: 700; }
+#sl_page .sl-spacer { flex: 1; }
+#sl_page .sl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+#sl_page .sl-card {
+    border: 1px solid rgba(127,127,127,.28); border-radius: 10px; padding: 12px;
+    background: rgba(127,127,127,.05); display: flex; flex-direction: column; gap: 10px;
+}
+#sl_page .sl-top { display: flex; align-items: center; gap: 10px; }
+#sl_page .sl-ic {
+    width: 34px; height: 34px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center;
+    background: var(--sl-c, #3498db); flex: 0 0 auto; color: #fff;
+}
+#sl_page .sl-name { font-weight: 700; font-size: 14px; line-height: 1.2; }
+#sl_page .sl-sub { font-size: 11px; opacity: .65; line-height: 1.3; }
+#sl_page .sl-tag { margin-left: auto; font-size: 10px; opacity: .55; white-space: nowrap; }
+#sl_page .sl-btn {
+    width: 100%; border: 1px solid transparent; border-radius: 8px; padding: 9px 10px; cursor: pointer;
+    font: inherit; font-size: 13px; font-weight: 700; position: relative; overflow: hidden;
+    background: var(--sl-c, #3498db); color: #fff;
+    transition: transform .12s ease, filter .18s ease, opacity .18s ease;
+}
+#sl_page .sl-btn:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+#sl_page .sl-btn:active:not(:disabled) { transform: scale(.97); }
+#sl_page .sl-btn:disabled { cursor: not-allowed; }
+#sl_page .sl-btn.pending {
+    background: transparent; color: inherit; border: 1px dashed rgba(127,127,127,.55); opacity: .62; font-weight: 600;
+}
+#sl_page .sl-btn.pending:hover:not(:disabled) { opacity: .9; }
+#sl_page .sl-btn.running { animation: sl-pulse 1.3s ease-in-out infinite; }
+#sl_page .sl-out { font-size: 12px; }
+#sl_page .sl-kpis { display: flex; gap: 8px; flex-wrap: wrap; }
+#sl_page .sl-kpi {
+    flex: 1 1 90px; border: 1px solid rgba(127,127,127,.25); border-radius: 8px; padding: 7px 9px;
+}
+#sl_page .sl-kpi b { font-size: 18px; line-height: 1.1; display: block; }
+#sl_page .sl-kpi span { font-size: 10px; opacity: .65; text-transform: uppercase; letter-spacing: .4px; }
+#sl_page .sl-kpi small { font-size: 10px; opacity: .6; display: block; margin-top: 2px; }
+#sl_page .sl-note { font-size: 10px; opacity: .6; margin-top: 6px; }
+#sl_page .sl-err { color: #e74c3c; font-size: 12px; }
+#sl_page .sl-foot { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 11px; opacity: .75; flex-wrap: wrap; }
+#sl_page .sl-tg { text-decoration: none; border: 1px solid rgba(127,127,127,.4); border-radius: 7px; padding: 4px 9px; }
+#sl_page .sl-clean { margin-left: auto; cursor: pointer; background: transparent; border: 1px solid rgba(127,127,127,.4); border-radius: 7px; padding: 4px 9px; font: inherit; font-size: 11px; }
+@keyframes sl-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(52,152,219,.45); } 50% { box-shadow: 0 0 0 6px rgba(52,152,219,0); } }
+@media (prefers-reduced-motion: reduce) { #sl_page .sl-btn { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="cbi-map" id="sl_page">
+    <h2 name="content">SpeedLab <small style="font-weight:400;opacity:.65;">— speed tests</small></h2>
+    <div class="cbi-map-descr" id="sl_intro"></div>
+
+    <div class="sl-bar">
+        <div class="sl-lang" role="group" aria-label="Language">
+            <button type="button" data-lang="tr">🇹🇷 TR</button>
+            <button type="button" data-lang="en">🇬🇧 EN</button>
+        </div>
+        <div class="sl-spacer"></div>
+    </div>
+
+    <fieldset class="cbi-section">
+        <h3 id="sl_h_platform"></h3>
+        <div class="sl-grid" id="sl_platform"></div>
+    </fieldset>
+
+    <fieldset class="cbi-section">
+        <h3 id="sl_h_general"></h3>
+        <div class="sl-grid" id="sl_general"></div>
+    </fieldset>
+
+    <div class="sl-foot">
+        <a class="sl-tg" href="https://t.me/yeb_dbm" target="_blank" rel="noopener">💬 <span id="sl_tg"></span></a>
+        <span id="sl_footnote"></span>
+        <button type="button" class="sl-clean" id="sl_clean"></button>
+    </div>
+</div>
+
+<script type="text/javascript">
+(function () {
+    var CATALOG = <%=jsonc.stringify(cat)%>;
+    var API = '<%=luci.dispatcher.build_url("admin", "services", "speedlab", "api")%>';
+    var TOKEN = '<%=token%>';
+
+    var DICT = {
+        tr: {
+            intro: 'Butonlar başta soluk durur; basınca yalnızca o testin motoru RAM\'e iner. NAND\'a hiçbir şey yazılmaz, kullanılmayan test kodu cihazda durmaz.',
+            platform: 'Platform Testleri',
+            general: 'Genel Hız',
+            run: 'Test et',
+            fetch: 'motor indiriliyor…',
+            running: 'Test sürüyor…',
+            dl: 'İndirme',
+            ul: 'Yükleme',
+            ping: 'Gecikme',
+            server: 'Sunucu',
+            done: 'test tamamlandı',
+            failed: 'ölçülemedi',
+            waf: 'Platform WAF gövdeyi kesiyor',
+            rejected: 'Sunucu gövdeyi kabul etmedi',
+            tries: 'deneme',
+            small: 'Küçük örnek kullanıldı, sonuç düşük güvenilirlikte.',
+            note: 'Ölçüm platformun kendi sunucusuna yapıldı; genel hat hızından farklı çıkabilir.',
+            size: 'boyut',
+            clean: 'RAM\'deki motorları temizle',
+            cleaned: 'Motorlar RAM\'den silindi.',
+            tg: 'Telegram',
+            footnote: 'Motorlar SHA-256 ile doğrulanır.',
+            notinstalled: 'kurulu değil',
+            installed: 'hazır',
+            needookla: 'Ookla CLI kurulu değil. speedtest.net/apps/cli adresinden kurup tekrar deneyin.',
+            error: 'Hata'
+        },
+        en: {
+            intro: 'Buttons start faded; pressing one downloads only that test\'s engine into RAM. Nothing is written to flash and unused test code never sits on the device.',
+            platform: 'Platform tests',
+            general: 'General speed',
+            run: 'Run test',
+            fetch: 'downloading engine…',
+            running: 'Test running…',
+            dl: 'Download',
+            ul: 'Upload',
+            ping: 'Latency',
+            server: 'Server',
+            done: 'test completed',
+            failed: 'not measured',
+            waf: 'Platform WAF cuts the body',
+            rejected: 'Server refused the body',
+            tries: 'tries',
+            small: 'Small sample used, lower confidence.',
+            note: 'Measured against the platform\'s own server; may differ from raw line speed.',
+            size: 'size',
+            clean: 'Clear engines from RAM',
+            cleaned: 'Engines removed from RAM.',
+            tg: 'Telegram',
+            footnote: 'Engines are verified with SHA-256.',
+            notinstalled: 'not fetched',
+            installed: 'ready',
+            needookla: 'Ookla CLI is not installed. Get it from speedtest.net/apps/cli and retry.',
+            error: 'Error'
+        }
+    };
+
+    var lang = localStorage.getItem('speedlab.lang') || 'tr';
+    var busy = false;
+
+    function t(k) { return (DICT[lang] && DICT[lang][k]) || (DICT.tr[k] || k); }
+    function el(id) { return document.getElementById(id); }
+    function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+    function num(v) { if (v === null || v === undefined || isNaN(v)) return null; return Number(v); }
+    function mbps(v) { var n = num(v); return n === null ? '—' : n.toFixed(1).replace('.', ',') + ' Mbps'; }
+    function mbytes(v) { var n = num(v); if (!n) return ''; return (n / 1048576).toFixed(2).replace('.', ',') + ' MB'; }
+    function mbs(v, s) { var n = num(v), d = num(s); if (!n || !d || d <= 0) return ''; return (n / 1048576 / d).toFixed(2).replace('.', ',') + ' MB/s'; }
+    function secs(v) { var n = num(v); return n === null ? '' : n.toFixed(2).replace('.', ',') + ' s'; }
+    function ms(v) { var n = num(v); return n === null ? '' : Math.round(n) + ' ms'; }
+
+    var ICONS = {
+        youtube: '<svg viewBox="0 0 24 24" width="18" height="18"><path fill="#fff" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8z"/><path fill="#ff0033" d="M9.6 15.6V8.4L15.8 12z"/></svg>',
+        instagram: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.6" cy="6.4" r="1.1" fill="#fff" stroke="none"/></svg>',
+        tiktok: '<svg viewBox="0 0 24 24" width="18" height="18"><g fill="#25f4ee" transform="translate(-1,-1)"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></g><g fill="#fe2c55" transform="translate(1,1)"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></g><g fill="#fff"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></g></svg>',
+        general: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 14l4.5-4.5"/><circle cx="12" cy="14" r="1.7" fill="#fff" stroke="none"/></svg>',
+        ookla: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M3 20V10"/><path d="M9 20V4"/><path d="M15 20v-7"/><path d="M21 20V7"/></svg>'
+    };
+
+    function card(e) {
+        var c = document.createElement('div');
+        c.className = 'sl-card';
+        c.id = 'sl_card_' + e.id;
+        c.style.setProperty('--sl-c', e.color || '#3498db');
+
+        var top = document.createElement('div');
+        top.className = 'sl-top';
+
+        var ic = document.createElement('span');
+        ic.className = 'sl-ic';
+        ic.innerHTML = ICONS[e.id] || ICONS.general;
+
+        var txt = document.createElement('div');
+        var nm = document.createElement('div');
+        nm.className = 'sl-name';
+        nm.textContent = e.name;
+        var sub = document.createElement('div');
+        sub.className = 'sl-sub';
+        sub.textContent = e.desc || '';
+        txt.appendChild(nm);
+        txt.appendChild(sub);
+
+        var tag = document.createElement('span');
+        tag.className = 'sl-tag';
+        tag.textContent = e.size ? Math.round(e.size / 1024 * 10) / 10 + ' KB' : '';
+
+        top.appendChild(ic);
+        top.appendChild(txt);
+        top.appendChild(tag);
+
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sl-btn' + (e.installed ? '' : ' pending');
+        btn.id = 'sl_btn_' + e.id;
+        btn.dataset.id = e.id;
+        btn.addEventListener('click', function () { run(e.id); });
+
+        var out = document.createElement('div');
+        out.className = 'sl-out';
+        out.id = 'sl_out_' + e.id;
+
+        c.appendChild(top);
+        c.appendChild(btn);
+        c.appendChild(out);
+        return c;
+    }
+
+    function paint() {
+        el('sl_intro').textContent = t('intro');
+        el('sl_h_platform').textContent = t('platform');
+        el('sl_h_general').textContent = t('general');
+        el('sl_tg').textContent = t('tg');
+        el('sl_footnote').textContent = t('footnote');
+        el('sl_clean').textContent = t('clean');
+        document.documentElement.lang = lang;
+        document.querySelectorAll('.sl-lang button').forEach(function (b) {
+            b.classList.toggle('on', b.dataset.lang === lang);
+        });
+        CATALOG.engines.forEach(function (e) {
+            var b = el('sl_btn_' + e.id);
+            if (!b) return;
+            b.textContent = b.classList.contains('pending') ? '⤓ ' + t('run') : '▶ ' + t('run');
+        });
+    }
+
+    function api(params) {
+        var body = new URLSearchParams(params);
+        body.append('token', TOKEN);
+        return fetch(API, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' },
+            body: body.toString()
+        }).then(function (r) { return r.json(); });
+    }
+
+    function setBusy(on, id) {
+        busy = on;
+        CATALOG.engines.forEach(function (e) {
+            var b = el('sl_btn_' + e.id);
+            if (!b) return;
+            b.disabled = on;
+            b.classList.remove('running');
+        });
+        if (on && id) {
+            var b = el('sl_btn_' + id);
+            if (b) b.classList.add('running');
+        }
+    }
+
+    function result(e, d) {
+        var out = el('sl_out_' + e.id);
+        out.innerHTML = '';
+
+        var k = document.createElement('div');
+        k.className = 'sl-kpis';
+
+        var dl = d.dl || {};
+        var ul = d.ul || {};
+
+        function kpi(label, value, sub) {
+            var box = document.createElement('div');
+            box.className = 'sl-kpi';
+            box.innerHTML = '<b>' + esc(value) + '</b><span>' + esc(label) + '</span>' +
+                (sub ? '<small>' + esc(sub) + '</small>' : '');
+            return box;
+        }
+
+        k.appendChild(kpi(t('dl'), mbps(dl.mbps), [mbytes(dl.size), mbs(dl.size, (dl.total || 0) - (dl.ttfb || 0)), dl.ttfb ? 'TTFB ' + secs(dl.ttfb) : ''].filter(Boolean).join(' · ')));
+
+        if (ul.ok) {
+            k.appendChild(kpi(t('ul'), mbps(ul.mbps), [mbytes(ul.sent), (ul.tries > 1 ? ul.tries + ' ' + t('tries') : '')].filter(Boolean).join(' · ')));
+        } else {
+            var why = e.id === 'ookla' ? t('needookla') : (e.id === 'tiktok' ? t('waf') : t('rejected'));
+            k.appendChild(kpi(t('ul'), t('failed'), why + (ul.tries > 1 ? ' · ' + ul.tries + ' ' + t('tries') : '')));
+        }
+
+        if (d.ping != null) {
+            k.appendChild(kpi(t('ping'), ms(d.ping), d.server || ''));
+        }
+
+        out.appendChild(k);
+        var n = document.createElement('div');
+        n.className = 'sl-note';
+        n.textContent = t('note') + (dl.small ? ' ' + t('small') : '');
+        out.appendChild(n);
+    }
+
+    function showError(e, msg) {
+        var out = el('sl_out_' + e.id);
+        out.innerHTML = '<div class="sl-err">✖ ' + esc(msg || t('error')) + '</div>';
+    }
+
+    function markInstalled(id) {
+        CATALOG.engines.forEach(function (e) {
+            if (e.id === id) e.installed = true;
+        });
+        var b = el('sl_btn_' + id);
+        if (b) {
+            b.classList.remove('pending');
+            b.textContent = '▶ ' + t('run');
+        }
+    }
+
+    var polls = 0;
+
+    function poll() {
+        polls++;
+        api({ op: 'status' }).then(function (d) {
+            if (d.status === 'running') {
+                if (polls < 150) { setTimeout(poll, 1200); return; }
+                setBusy(false);
+                showError({ id: d.id }, 'Timed out.');
+                return;
+            }
+            setBusy(false);
+            var e = CATALOG.engines.filter(function (x) { return x.id === d.id; })[0] ||
+                    CATALOG.engines.filter(function (x) { return x.id === d.site; })[0];
+            if (!e) e = { id: d.id || '', name: '' };
+            if (d.status === 'ok') { markInstalled(e.id); result(e, d); }
+            else if (d.status === 'err') showError(e, d.msg);
+        }).catch(function () {
+            if (polls < 30) { setTimeout(poll, 1200); return; }
+            setBusy(false);
+        });
+    }
+
+    function run(id) {
+        if (busy) return;
+        var e = CATALOG.engines.filter(function (x) { return x.id === id; })[0];
+        if (!e) return;
+
+        setBusy(true, id);
+        var b = el('sl_btn_' + id);
+        if (b) b.textContent = '⏳ ' + t(e.installed ? 'running' : 'fetch');
+        el('sl_out_' + id).innerHTML = '';
+
+        api({ op: 'run', id: id }).then(function (d) {
+            if (d.status !== 'ok') {
+                setBusy(false);
+                if (b) b.textContent = '▶ ' + t('run');
+                showError(e, d.msg);
+                return;
+            }
+            if (b) b.textContent = '⏳ ' + t('running');
+            markInstalled(id);
+            polls = 0;
+            setTimeout(poll, 700);
+        }).catch(function () {
+            setBusy(false);
+            if (b) b.textContent = '▶ ' + t('run');
+            showError(e, t('error'));
+        });
+    }
+
+    function render() {
+        var p = el('sl_platform'), g = el('sl_general');
+        p.innerHTML = ''; g.innerHTML = '';
+        CATALOG.engines.forEach(function (e) {
+            (e.group === 'platform' ? p : g).appendChild(card(e));
+        });
+        paint();
+    }
+
+    document.querySelectorAll('.sl-lang button').forEach(function (b) {
+        b.addEventListener('click', function () {
+            lang = b.dataset.lang;
+            localStorage.setItem('speedlab.lang', lang);
+            paint();
+        });
+    });
+
+    el('sl_clean').addEventListener('click', function () {
+        if (busy) return;
+        api({ op: 'clean' }).then(function () {
+            CATALOG.engines.forEach(function (e) { e.installed = false; });
+            document.querySelectorAll('.sl-btn').forEach(function (b) {
+                b.classList.add('pending');
+                b.textContent = '⤓ ' + t('run');
+            });
+            document.querySelectorAll('.sl-out').forEach(function (o) { o.innerHTML = ''; });
+        });
+    });
+
+    render();
+})();
+</script>
+
+<%+footer%>

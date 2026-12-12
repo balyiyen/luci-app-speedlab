@@ -1,0 +1,5 @@
+config main 'main'
+	# Leave empty to use the catalog URL shipped with the package.
+	# Point it at another branch/tag/repo to test engines locally, e.g.
+	#   option engine_base 'https://raw.githubusercontent.com/balyiyen/luci-app-speedlab/main/'
+	option engine_base ''

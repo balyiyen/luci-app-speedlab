@@ -1,0 +1,5 @@
+bin/
+logs/
+*.ipk
+*.tar.gz
+tmp/
