@@ -185,6 +185,7 @@ local cat   = sl.load_catalog()
 
     var lang = localStorage.getItem('speedlab.lang') || 'tr';
     var busy = false;
+    var LAST = {};
 
     function t(k) { return (DICT[lang] && DICT[lang][k]) || (DICT.tr[k] || k); }
     function el(id) { return document.getElementById(id); }
@@ -305,6 +306,10 @@ local cat   = sl.load_catalog()
         });
         var glab = el('sl_glab');
         if (glab) glab.textContent = t(gaugeKey);
+        Object.keys(LAST).forEach(function (id) {
+            var eng = CATALOG.engines.filter(function (x) { return x.id === id; })[0];
+            if (eng) result(eng, LAST[id]);
+        });
     }
 
     function api(params) {
@@ -337,6 +342,7 @@ local cat   = sl.load_catalog()
     }
 
     function result(e, d) {
+        LAST[e.id] = d;
         var out = el('sl_out_' + e.id);
         out.innerHTML = '';
 
@@ -375,6 +381,7 @@ local cat   = sl.load_catalog()
     }
 
     function showError(e, msg) {
+        delete LAST[e.id];
         var out = el('sl_out_' + e.id);
         out.innerHTML = '<div class="sl-err">✖ ' + esc(msg || t('error')) + '</div>';
     }
@@ -422,6 +429,7 @@ local cat   = sl.load_catalog()
         var b = el('sl_btn_' + id);
         if (b) b.textContent = '⏳ ' + t(e.installed ? 'running' : 'fetch');
         el('sl_out_' + id).innerHTML = '';
+        delete LAST[id];
         gauge(e, e.installed ? 'running' : 'fetch');
 
         api({ op: 'run', id: id }).then(function (d) {
@@ -463,6 +471,7 @@ local cat   = sl.load_catalog()
     el('sl_clean').addEventListener('click', function () {
         if (busy) return;
         api({ op: 'clean' }).then(function () {
+            LAST = {};
             CATALOG.engines.forEach(function (e) { e.installed = false; });
             document.querySelectorAll('.sl-btn').forEach(function (b) {
                 b.classList.add('pending');
