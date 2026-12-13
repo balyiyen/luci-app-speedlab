@@ -12,6 +12,14 @@ permissions:
 
 jobs:
   build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: ipk
+            arch: x86_64-24.10.7
+          - name: apk
+            arch: x86_64-25.12.5
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,10 +29,10 @@ jobs:
       - name: Verify engine catalog
         run: sh scripts/check-engines.sh
 
-      - name: Build package
+      - name: Build package (${{ matrix.name }})
         uses: openwrt/gh-action-sdk@main
         env:
-          ARCH: x86_64-24.10.2
+          ARCH: ${{ matrix.arch }}
           FEEDNAME: speedlab
           PACKAGES: luci-app-speedlab
           NO_REFRESH_CHECK: 1
@@ -33,12 +41,14 @@ jobs:
 
       - name: Show result
         run: |
-          find bin/packages -name '*.ipk' -exec ls -lh {} \;
+          find bin/packages \( -name '*.ipk' -o -name '*.apk' \) -exec ls -lh {} \;
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ipk
-          path: bin/packages/*/speedlab/*.ipk
+          name: ${{ matrix.name }}
+          path: |
+            bin/packages/*/speedlab/*.ipk
+            bin/packages/*/speedlab/*.apk
           if-no-files-found: error
 
   release:
@@ -50,13 +60,24 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: ipk
           path: dist
+
+      - name: Add stable download names
+        run: |
+          mkdir -p out
+          ipk=$(find dist -name '*.ipk' | head -n1)
+          apk=$(find dist -name '*.apk' | head -n1)
+          test -n "$ipk" -a -n "$apk"
+          cp "$ipk" out/luci-app-speedlab.ipk
+          cp "$apk" out/luci-app-speedlab.apk
+          ls -lh out
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           files: |
             dist/**/*.ipk
+            dist/**/*.apk
+            out/*
             luci-app-speedlab/root/usr/share/speedlab/catalog.json
           generate_release_notes: true

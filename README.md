@@ -12,6 +12,14 @@ official Ookla CLI if you install it yourself.
 Test engines are **downloaded on demand into RAM** when you press a button, so
 unused tests take no flash space and nothing is written to NAND while testing.
 
+### ⬇️ İndir / Download
+
+[![.ipk](https://img.shields.io/badge/Download-.ipk-f0a020?style=for-the-badge)](https://github.com/balyiyen/luci-app-speedlab/releases/latest/download/luci-app-speedlab.ipk)
+[![.apk](https://img.shields.io/badge/Download-.apk-27ae60?style=for-the-badge)](https://github.com/balyiyen/luci-app-speedlab/releases/latest/download/luci-app-speedlab.apk)
+
+- **.ipk** — OpenWrt 24.10 and older / 24.10 ve öncesi (`opkg`)
+- **.apk** — OpenWrt 25.12 and newer / 25.12 ve sonrası (`apk`)
+
 ![SpeedLab overview](docs/speedlab-overview.jpg)
 
 ![SpeedLab results](docs/speedlab-result.jpg)
@@ -50,15 +58,21 @@ indirilir, SHA-256 ile doğrulanır ve `/tmp` (RAM) içinde çalıştırılır.
 ### Kurulum
 
 1. [Releases](https://github.com/balyiyen/luci-app-speedlab/releases) sayfasından
-   `luci-app-speedlab_*.ipk` dosyasını indirin.
+   sürümünüze uygun dosyayı indirin: `luci-app-speedlab.ipk` (24.10 ve öncesi)
+   veya `luci-app-speedlab.apk` (25.12 ve sonrası).
 2. Router'a kopyalayıp kurun:
 
 ```sh
-opkg install /tmp/luci-app-speedlab_1.0.3-r1_all.ipk
+# OpenWrt 24.10 ve öncesi (opkg)
+opkg install /tmp/luci-app-speedlab.ipk
+
+# OpenWrt 25.12 ve sonrası (apk)
+apk add --allow-untrusted /tmp/luci-app-speedlab.apk
 ```
 
 Paket mimariden bağımsızdır (`all`), bu yüzden tek dosya tüm router'larda
-çalışır. `curl` bağımlılığı otomatik kurulur.
+çalışır. `curl` bağımlılığı otomatik kurulur. `--allow-untrusted` gerekir
+çünkü paket OpenWrt'nin resmî anahtarıyla imzalı değildir.
 
 Alternatif olarak LuCI'de **System → Software → Upload Package** ile de
 yükleyebilirsiniz.
@@ -96,7 +110,7 @@ Motor sözleşmesi: `KEY=VALUE` satırları basar, en sonda `ok=1` (veya hata i�
 - Ölçümler doğrudan ilgili platformun sunucusuna gider; SpeedLab kendi sunucusuna
   hiçbir veri göndermez.
 - İndirmeler `/dev/null`'a yapılır, yükleme gövdesi RAM'de üretilir.
-- Motorlar yalnızca sabitlenmiş bir sürüm etiketinden (`v1.0.3`) çekilir ve
+- Motorlar yalnızca sabitlenmiş bir sürüm etiketinden (`v1.0.4`) çekilir ve
   SHA-256 doğrulanmadan çalıştırılmaz.
 - TikTok yükleme ucu WAF tarafından kesilebilir; bu durumda arayüz "ölçülemedi"
   gösterir. Bu normaldir.
@@ -156,16 +170,22 @@ faded with a `⤓` mark. Pressing one downloads **only that test's engine**
 
 ### Install
 
-1. Grab `luci-app-speedlab_*.ipk` from
+1. Grab `luci-app-speedlab.ipk` (24.10 and older) or `luci-app-speedlab.apk`
+   (25.12 and newer) from
    [Releases](https://github.com/balyiyen/luci-app-speedlab/releases).
 2. Copy it to the router and install:
 
 ```sh
-opkg install /tmp/luci-app-speedlab_1.0.3-r1_all.ipk
+# OpenWrt 24.10 and older (opkg)
+opkg install /tmp/luci-app-speedlab.ipk
+
+# OpenWrt 25.12 and newer (apk)
+apk add --allow-untrusted /tmp/luci-app-speedlab.apk
 ```
 
 The package is architecture independent (`all`), so one file works on every
-router. The `curl` dependency is installed automatically.
+router. The `curl` dependency is installed automatically. `--allow-untrusted`
+is required because the package is not signed with OpenWrt's official key.
 
 You can also upload it from **System → Software → Upload Package** in LuCI.
 After installation it appears under **Services → SpeedLab**.
@@ -200,7 +220,7 @@ Engine contract: print `KEY=VALUE` lines and finish with `ok=1` (or `ok=0` plus
 - Measurements go straight to the platform's own servers; SpeedLab never sends
   data to a server of its own.
 - Downloads go to `/dev/null`; upload bodies are generated in RAM.
-- Engines are fetched from a pinned release tag (`v1.0.3`) and never run without
+- Engines are fetched from a pinned release tag (`v1.0.4`) and never run without
   a SHA-256 match.
 - TikTok's upload endpoint may be cut by its WAF; the UI then shows “not
   measured”. That is expected.
