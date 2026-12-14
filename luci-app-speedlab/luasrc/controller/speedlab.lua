@@ -325,6 +325,30 @@ function action_api()
         return
     end
 
+    if op == "uninstall" then
+        -- Remove through the same package manager call LuCI's Software page
+        -- uses, so the package's own prerm/postrm hooks do the cleaning.
+        -- Detached and delayed: removal deletes the files serving this
+        -- request, and the reply must be written first.
+        if is_busy() then
+            http.write_json({ status = "err", msg = "busy" })
+            return
+        end
+
+        local pm = "if command -v apk >/dev/null 2>&1; then " ..
+                   "apk del luci-app-speedlab; else " ..
+                   "opkg remove luci-app-speedlab; fi"
+        local detach = ""
+        if sys.call("command -v setsid >/dev/null 2>&1") == 0 then
+            detach = "setsid "
+        end
+        sys.call(string.format("( %ssh -c %s >/dev/null 2>&1 & ) >/dev/null 2>&1",
+            detach, util.shellquote("sleep 2; " .. pm)))
+
+        http.write_json({ status = "ok" })
+        return
+    end
+
     if op ~= "run" then
         http.write_json({ status = "err", msg = "Unknown operation." })
         return

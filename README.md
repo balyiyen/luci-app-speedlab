@@ -79,6 +79,20 @@ yükleyebilirsiniz.
 
 Kurulumdan sonra **Services → SpeedLab** menüsünde görünür.
 
+### Kaldırma (iz bırakmadan)
+
+Paket `System → Software` listesinde görünür. Oradaki **Remove** düğmesi ile
+uygulamanın altındaki **Paketi kaldır** düğmesi aynı paket yöneticisi komutunu
+çağırır; ikisi de aynı sonucu verir ve geride iz kalmaz:
+
+- `/etc/config/speedlab` (ayarlar) silinir — paket "conffile" tanımlamaz.
+- `/etc/speedlab/` (kendi motor tanımlarınız dahil) silinir.
+- RAM'deki `/tmp/speedlab` klasörü temizlenir, süren test durdurulur.
+- LuCI menü önbelleği temizlenir; menü hemen kaybolur.
+
+Yani kaldırdıktan sonra cihaz, paket hiç kurulmamış gibi olur; tekrar
+kurulum sıfırdan başlar.
+
 ### Kendi testinizi ekleyin
 
 `/etc/speedlab/engines.d/*.json` dosyalarına kendi tanımlarınızı bırakabilirsiniz:
@@ -189,6 +203,21 @@ is required because the package is not signed with OpenWrt's official key.
 
 You can also upload it from **System → Software → Upload Package** in LuCI.
 After installation it appears under **Services → SpeedLab**.
+
+### Uninstall (no leftovers)
+
+The package shows up in `System → Software`. Its **Remove** button and the
+**Uninstall package** button at the bottom of the app run the same package
+manager command, so both end the same way with nothing left behind:
+
+- `/etc/config/speedlab` (settings) is deleted — the package declares no
+  conffiles.
+- `/etc/speedlab/` (including your own engine drop-ins) is deleted.
+- The RAM work dir `/tmp/speedlab` is cleared and a running test is stopped.
+- The LuCI menu cache is refreshed, so the menu entry disappears immediately.
+
+After removal the device behaves as if the package was never installed; a
+fresh install starts from scratch.
 
 ### Add your own test
 

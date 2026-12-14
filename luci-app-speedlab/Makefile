@@ -2,7 +2,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-speedlab
-PKG_VERSION:=1.0.4
+PKG_VERSION:=1.0.5
 PKG_RELEASE:=1
 PKG_LICENSE:=MIT
 
@@ -13,6 +13,38 @@ LUCI_DEPENDS:=+luci-base +curl
 LUCI_PKGARCH:=all
 LUCI_MAINTAINER:=balyiyen <balyiyen@users.noreply.github.com>
 LUCI_URL:=https://github.com/balyiyen/luci-app-speedlab
+
+# Uninstall must leave nothing behind. The package declares no conffiles, so
+# the package manager already deletes /etc/config/speedlab; these hooks clear
+# what the manager cannot know about (RAM work dir, user drop-ins, test
+# process, LuCI caches). LuCI's "Remove" button and the in-app button both
+# call the same package manager command, so both run these hooks.
+define Package/luci-app-speedlab/prerm
+#!/bin/sh
+[ -n "$${IPKG_INSTROOT}" ] && exit 0
+# Stop a test that is still writing to /tmp before the files disappear.
+for pidfile in /tmp/speedlab/out/*.pid; do
+	[ -f "$$pidfile" ] || continue
+	kill "$$(cat "$$pidfile")" 2>/dev/null
+done
+exit 0
+endef
+
+define Package/luci-app-speedlab/postrm
+#!/bin/sh
+[ -n "$${IPKG_INSTROOT}" ] && exit 0
+# Upgrades run this script too; keep user data when the core is still there.
+case "$$1" in *upgrade*) exit 0 ;; esac
+[ -x /usr/bin/speedlab ] && exit 0
+
+rm -rf /tmp/speedlab
+rm -f  /etc/config/speedlab /etc/config/speedlab-opkg
+rm -rf /etc/speedlab
+rm -f  /etc/uci-defaults/40_luci-speedlab
+rm -f  /tmp/luci-indexcache /tmp/luci-indexcache.*
+rm -rf /tmp/luci-modulecache
+exit 0
+endef
 
 include $(TOPDIR)/feeds/luci/luci.mk
 
