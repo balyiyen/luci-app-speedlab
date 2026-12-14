@@ -2,7 +2,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-speedlab
-PKG_VERSION:=1.0.5
+PKG_VERSION:=1.0.6
 PKG_RELEASE:=1
 PKG_LICENSE:=MIT
 
@@ -14,11 +14,15 @@ LUCI_PKGARCH:=all
 LUCI_MAINTAINER:=balyiyen <balyiyen@users.noreply.github.com>
 LUCI_URL:=https://github.com/balyiyen/luci-app-speedlab
 
-# Uninstall must leave nothing behind. The package declares no conffiles, so
-# the package manager already deletes /etc/config/speedlab; these hooks clear
-# what the manager cannot know about (RAM work dir, user drop-ins, test
-# process, LuCI caches). LuCI's "Remove" button and the in-app button both
-# call the same package manager command, so both run these hooks.
+# Uninstall must leave nothing behind. LuCI's "Remove" button and the in-app
+# button both call the same package manager command, so both run these hooks.
+#
+# /etc/config/speedlab is a conffile so a modified config survives an upgrade;
+# a real removal still deletes it below, which is what "no leftovers" means.
+define Package/luci-app-speedlab/conffiles
+/etc/config/speedlab
+endef
+
 define Package/luci-app-speedlab/prerm
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] && exit 0
