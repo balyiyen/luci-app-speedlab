@@ -316,11 +316,13 @@ local function ver_cmp(a, b)
     return 0
 end
 
--- All published tags, newest version first. Cached for six hours so polling
--- the page does not burn GitHub's anonymous rate limit.
-local function remote_tags()
+-- All published tags, newest version first. Cached for fifteen minutes so the
+-- automatic check on page load does not burn GitHub's anonymous rate limit;
+-- pressing the button asks for a fresh fetch (force) so a release published in
+-- the meantime shows up immediately.
+local function remote_tags(force)
     local cache = read_json(UPDATE_CACHE)
-    if cache and cache.ts and cache.tags and (os.time() - tonumber(cache.ts) or 0) < 21600 then
+    if not force and cache and cache.ts and cache.tags and (os.time() - tonumber(cache.ts) or 0) < 900 then
         return cache.tags
     end
 
@@ -458,7 +460,7 @@ function action_api()
 
     if op == "updatecheck" then
         local cur  = installed_version()
-        local tags = remote_tags()
+        local tags = remote_tags(http.formvalue("force") == "1")
         local best = newest_tag(tags)
         local has  = (best and cur and ver_cmp(best, cur) > 0) and true or false
         http.write_json({
@@ -478,7 +480,7 @@ function action_api()
         end
 
         local cur  = installed_version()
-        local best = newest_tag(remote_tags())
+        local best = newest_tag(remote_tags(true))
         if not best or not best:match("^v?%d[%w%.%-]*$") or not cur or ver_cmp(best, cur) <= 0 then
             http.write_json({ status = "err", msg = "latest" })
             return

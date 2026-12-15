@@ -659,10 +659,10 @@ local cat   = sl.load_catalog()
         }
     }
 
-    function checkUpdate() {
+    function checkUpdate(force) {
         var b = el('sl_update');
         if (b) { b.disabled = true; b.textContent = '… ' + t('checking'); }
-        api({ op: 'updatecheck' }).then(function (d) {
+        api({ op: 'updatecheck', force: force ? '1' : '0' }).then(function (d) {
             UPDATE = (d && d.status === 'ok') ? d : null;
             if (b) b.disabled = busy || removing || updating;
             paintUpdate();
@@ -676,7 +676,7 @@ local cat   = sl.load_catalog()
         var b = el('sl_update');
         if (busy || removing || updating) return;
 
-        if (!UPDATE || !UPDATE.has_update) { checkUpdate(); return; }
+        if (!UPDATE || !UPDATE.has_update) { checkUpdate(true); return; }
         if (!window.confirm(t('updateConfirm') + ' ' + String(UPDATE.latest).replace(/^v/, '') + '?')) return;
 
         updating = true;

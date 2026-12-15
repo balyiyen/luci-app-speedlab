@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "base": "https://raw.githubusercontent.com/balyiyen/luci-app-speedlab/v1.0.8/",
+  "base": "https://raw.githubusercontent.com/balyiyen/luci-app-speedlab/v1.0.9/",
   "engines": [
     { "id": "youtube", "name": "YouTube", "group": "platform", "color": "#ff0033", "size": 2664, "sha256": "11139be428aaf622a4e7701c3154c26f29893566bc07eee838cbec70ea62f14a", "path": "engines/youtube.sh", "desc": "Player script from YouTube's own CDN" },
     { "id": "instagram", "name": "Instagram", "group": "platform", "color": "#dc2743", "size": 2842, "sha256": "10187db74dbb287acf47ffb4e49a3849d49c0e06a61162dbeb4a9a6db8a2de37", "path": "engines/instagram.sh", "desc": "Largest asset on Instagram's own CDN" },
