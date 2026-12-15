@@ -2,7 +2,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-speedlab
-PKG_VERSION:=1.0.9
+PKG_VERSION:=1.0.10
 PKG_RELEASE:=1
 PKG_LICENSE:=MIT
 
@@ -42,9 +42,11 @@ case "$$1" in *upgrade*) exit 0 ;; esac
 [ -x /usr/bin/speedlab ] && exit 0
 
 rm -rf /tmp/speedlab
+rm -f  /tmp/speedlab-update.*
 rm -f  /etc/config/speedlab /etc/config/speedlab-opkg
 rm -rf /etc/speedlab
 rm -rf /usr/share/speedlab
+rm -rf /usr/lib/lua/luci/view/speedlab
 rm -f  /etc/uci-defaults/40_luci-speedlab
 rm -f  /tmp/luci-indexcache /tmp/luci-indexcache.*
 rm -rf /tmp/luci-modulecache
