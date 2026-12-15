@@ -56,8 +56,10 @@ while [ "$i" -le 6 ]; do
     i=$((i + 1))
 done
 
-RAW=$(curl -4 -s -Z --parallel-max 6 --connect-timeout 8 --max-time 25 -A "$UAM" "$@" \
-    -w "%{http_code} %{time_starttransfer} %{time_total} %{size_download}\n" 2>/dev/null)
+# No -s on the measured transfers: curl's progress meter on stderr feeds the
+# live gauge in LuCI. The discovery probe above stays quiet.
+RAW=$(curl -4 -Z --parallel-max 6 --connect-timeout 8 --max-time 25 -A "$UAM" "$@" \
+    -w "%{http_code} %{time_starttransfer} %{time_total} %{size_download}\n")
 
 AGG=$(printf '%s\n' "$RAW" | awk '
     BEGIN { min = 999; t = 0; s = 0; ok = 0; n = 0 }
@@ -85,11 +87,11 @@ tries=0
 try=1
 while [ "$try" -le 2 ]; do
     tries=$((tries + 1))
-    R=$(head -c "$UL_BYTES" /dev/zero | curl -4 -o /dev/null -s -X POST \
+    R=$(head -c "$UL_BYTES" /dev/zero | curl -4 -o /dev/null -X POST \
         --data-binary @- -H "Content-Type: application/json" -A "$UAM" \
         --connect-timeout 10 --max-time "$MAX_UL" \
         -w "%{http_code} %{time_pretransfer} %{time_total} %{speed_upload} %{size_upload}" \
-        "https://www.tiktok.com/api/recommend/item_list/" 2>/dev/null)
+        "https://www.tiktok.com/api/recommend/item_list/")
     set -- $R
     [ $# -ge 5 ] || set -- 000 0 0 0 0
     say ul_http "$1"

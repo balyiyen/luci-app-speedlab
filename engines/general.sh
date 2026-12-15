@@ -42,10 +42,12 @@ done
 say ping "$(awk -v t="$BEST" 'BEGIN { printf "%.1f", t * 1000 }')"
 
 # --- download
-R=$(curl -4 -o /dev/null -s -L -A "$UA" \
+# No -s on the throughput transfers: curl's progress meter written to stderr
+# is what the LuCI gauge reads as the live speed while the test runs.
+R=$(curl -4 -o /dev/null -L -A "$UA" \
     --connect-timeout 10 --max-time "$MAX_DL" \
     -w "%{http_code} %{time_starttransfer} %{time_total} %{size_download}" \
-    "https://speed.cloudflare.com/__down?bytes=$DL_BYTES" 2>/dev/null)
+    "https://speed.cloudflare.com/__down?bytes=$DL_BYTES")
 
 set -- $R
 [ $# -ge 4 ] || fail "Cloudflare download could not be measured"
@@ -59,11 +61,11 @@ say dl_size "$4"
 say dl_mbps "$(mbps "$4" "$(awk -v t="$3" -v f="$2" 'BEGIN { d = t - f; if (d < 0.05) d = t; print d }')")"
 
 # --- upload
-R=$(head -c "$UL_BYTES" /dev/zero | curl -4 -o /dev/null -s -X POST \
+R=$(head -c "$UL_BYTES" /dev/zero | curl -4 -o /dev/null -X POST \
     --data-binary @- -H "Content-Type: application/octet-stream" -A "$UA" \
     --connect-timeout 10 --max-time "$MAX_UL" \
     -w "%{http_code} %{time_pretransfer} %{time_total} %{speed_upload} %{size_upload}" \
-    "https://speed.cloudflare.com/__up" 2>/dev/null)
+    "https://speed.cloudflare.com/__up")
 
 set -- $R
 [ $# -ge 5 ] || set -- 000 0 0 0 0

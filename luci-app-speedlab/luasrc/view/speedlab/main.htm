@@ -58,37 +58,41 @@ local cat   = sl.load_catalog()
 #sl_page .sl-err { color: #e74c3c; font-size: 12px; }
 #sl_page .sl-foot { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 11px; opacity: .75; flex-wrap: wrap; }
 #sl_page .sl-tg { text-decoration: none; border: 1px solid rgba(127,127,127,.4); border-radius: 7px; padding: 4px 9px; }
-#sl_page .sl-clean { margin-left: auto; cursor: pointer; background: transparent; border: 1px solid rgba(127,127,127,.4); border-radius: 7px; padding: 4px 9px; font: inherit; font-size: 11px; }
+#sl_page .sl-footactions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#sl_page .sl-ver { font-size: 10px; opacity: .7; }
+#sl_page .sl-clean { cursor: pointer; background: transparent; border: 1px solid rgba(127,127,127,.4); border-radius: 7px; padding: 4px 9px; font: inherit; font-size: 11px; }
+#sl_page .sl-clean:disabled { opacity: .55; cursor: not-allowed; }
+#sl_page .sl-update.has { border-color: rgba(39,174,96,.6); color: #27ae60; font-weight: 700; }
+#sl_page .sl-update.has:hover:not(:disabled) { background: rgba(39,174,96,.12); }
 #sl_page .sl-remove { border-color: rgba(231,76,60,.55); color: #e74c3c; }
 #sl_page .sl-remove:hover:not(:disabled) { background: rgba(231,76,60,.12); }
-#sl_page .sl-remove:disabled { opacity: .55; cursor: not-allowed; }
 @keyframes sl-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(52,152,219,.45); } 50% { box-shadow: 0 0 0 6px rgba(52,152,219,0); } }
 
-/* Running dial: an Ookla-style half gauge shown while a test is in flight. */
+/* Running dial: real measurements only. The needle and the number follow the
+   speed the engine is actually pulling; there is no fake sweep. */
 #sl_page .sl-card.sl-live { border-color: var(--sl-c, #3498db); box-shadow: inset 0 0 0 1px var(--sl-c, #3498db); }
-#sl_page .sl-gauge { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 2px 0 4px; }
-#sl_page .sl-gauge svg { width: 100%; max-width: 200px; height: auto; display: block; }
+#sl_page .sl-gauge { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px 0; }
+#sl_page .sl-gauge svg { width: 100%; max-width: 210px; height: auto; display: block; }
 #sl_page .sl-gauge .sl-arc { fill: none; stroke: currentColor; stroke-opacity: .16; stroke-width: 9; stroke-linecap: round; }
-#sl_page .sl-gauge .sl-sweep {
+#sl_page .sl-gauge .sl-fill {
     fill: none; stroke: var(--sl-c, #3498db); stroke-width: 9; stroke-linecap: round;
-    stroke-dasharray: 54 300; animation: sl-sweep 1.7s linear infinite;
+    stroke-dasharray: 283; stroke-dashoffset: 283;
+    transition: stroke-dashoffset .45s cubic-bezier(.33,1,.68,1);
 }
-#sl_page .sl-gauge .sl-ticks line { stroke: currentColor; stroke-opacity: .4; stroke-width: 2; stroke-linecap: round; }
-#sl_page .sl-gauge .sl-needle { transform-origin: 110px 110px; animation: sl-needle 1.7s ease-in-out infinite; }
+#sl_page .sl-gauge .sl-ticks line { stroke: currentColor; stroke-opacity: .35; stroke-width: 2; stroke-linecap: round; }
+#sl_page .sl-gauge .sl-needle {
+    transform-box: view-box; transform-origin: 110px 110px; transform: rotate(-90deg);
+    transition: transform .45s cubic-bezier(.33,1,.68,1);
+}
 #sl_page .sl-gauge .sl-needle line { stroke: var(--sl-c, #3498db); stroke-width: 3; stroke-linecap: round; }
 #sl_page .sl-gauge .sl-needle circle { fill: var(--sl-c, #3498db); }
-#sl_page .sl-gtx { font-size: 11px; letter-spacing: .6px; text-transform: uppercase; opacity: .8; display: flex; align-items: center; }
-#sl_page .sl-dots i {
-    display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: currentColor;
-    margin-left: 3px; opacity: .15; animation: sl-dot 1.2s ease-in-out infinite;
-}
-#sl_page .sl-dots i:nth-child(2) { animation-delay: .2s; }
-#sl_page .sl-dots i:nth-child(3) { animation-delay: .4s; }
-@keyframes sl-sweep { from { stroke-dashoffset: 300; } to { stroke-dashoffset: 0; } }
-@keyframes sl-needle { 0%, 100% { transform: rotate(-68deg); } 50% { transform: rotate(68deg); } }
-@keyframes sl-dot { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
+#sl_page .sl-gauge .sl-scale { font-size: 9px; fill: currentColor; opacity: .55; }
+#sl_page .sl-dial { display: flex; align-items: baseline; gap: 5px; margin-top: -4px; }
+#sl_page .sl-dial b { font-size: 26px; line-height: 1; font-variant-numeric: tabular-nums; }
+#sl_page .sl-dial span { font-size: 10px; opacity: .6; letter-spacing: .5px; }
+#sl_page .sl-gtx { font-size: 10px; letter-spacing: .7px; text-transform: uppercase; opacity: .8; }
 @media (prefers-reduced-motion: reduce) {
-    #sl_page .sl-btn, #sl_page .sl-gauge .sl-sweep, #sl_page .sl-gauge .sl-needle, #sl_page .sl-dots i { animation: none !important; transition: none !important; }
+    #sl_page .sl-btn, #sl_page .sl-gauge .sl-fill, #sl_page .sl-gauge .sl-needle { animation: none !important; transition: none !important; }
 }
 </style>
 
@@ -117,8 +121,12 @@ local cat   = sl.load_catalog()
     <div class="sl-foot">
         <a class="sl-tg" href="https://t.me/yeb_dbm" target="_blank" rel="noopener">💬 <span id="sl_tg"></span></a>
         <span id="sl_footnote"></span>
-        <button type="button" class="sl-clean" id="sl_clean"></button>
-        <button type="button" class="sl-clean sl-remove" id="sl_remove"></button>
+        <span class="sl-footactions">
+            <span class="sl-ver" id="sl_ver"></span>
+            <button type="button" class="sl-clean sl-update" id="sl_update"></button>
+            <button type="button" class="sl-clean" id="sl_clean"></button>
+            <button type="button" class="sl-clean sl-remove" id="sl_remove"></button>
+        </span>
     </div>
 </div>
 
@@ -155,6 +163,15 @@ local cat   = sl.load_catalog()
             removeConfirm: 'SpeedLab tamamen kaldırılsın mı? Ayarları ve motor önbelleği de silinecek, geride hiçbir şey kalmayacak.',
             removing: 'Kaldırılıyor…',
             removeFailed: 'Kaldırma başlatılamadı. System → Software bölümünden deneyin.',
+            check: 'Güncellemeyi denetle',
+            checking: 'denetleniyor…',
+            updateHint: 'Yeni sürümü GitHub\'dan indirip kurar.',
+            updateConfirm: 'Yeni sürüm kurulsun mu? Sürüm:',
+            updating: 'indiriliyor…',
+            installing: 'kuruluyor… sayfa yenilenecek',
+            updateFailed: 'Güncelleme kurulamadı. System → Software bölümünden yükleyin.',
+            upToDate: 'güncel',
+            installedVer: 'kurulu',
             tg: 'Telegram',
             footnote: 'Motorlar SHA-256 ile doğrulanır.',
             notinstalled: 'kurulu değil',
@@ -187,6 +204,15 @@ local cat   = sl.load_catalog()
             removeConfirm: 'Remove SpeedLab completely? Its settings and engine cache will be deleted too; nothing will be left behind.',
             removing: 'Removing…',
             removeFailed: 'Could not start the removal. Try System → Software.',
+            check: 'Check for updates',
+            checking: 'checking…',
+            updateHint: 'Download and install the new release from GitHub.',
+            updateConfirm: 'Install the new release? Version:',
+            updating: 'downloading…',
+            installing: 'installing… the page will reload',
+            updateFailed: 'Update failed. Install it from System → Software.',
+            upToDate: 'up to date',
+            installedVer: 'installed',
             tg: 'Telegram',
             footnote: 'Engines are verified with SHA-256.',
             notinstalled: 'not fetched',
@@ -200,6 +226,9 @@ local cat   = sl.load_catalog()
     var busy = false;
     var removing = false;
     var LAST = {};
+    var DIAL_ANIM = true;
+    var UPDATE = null;
+    var updating = false;
 
     function t(k) { return (DICT[lang] && DICT[lang][k]) || (DICT.tr[k] || k); }
     function el(id) { return document.getElementById(id); }
@@ -219,39 +248,103 @@ local cat   = sl.load_catalog()
         ookla: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M3 20V10"/><path d="M9 20V4"/><path d="M15 20v-7"/><path d="M21 20V7"/></svg>'
     };
 
-    var GAUGE_SVG = (function () {
-        var ticks = '';
-        for (var i = 0; i <= 12; i++) {
-            var a = Math.PI + (i / 12) * Math.PI;
-            var r1 = (i % 3 === 0) ? 66 : 71, r2 = 78;
-            ticks += '<line x1="' + (110 + Math.cos(a) * r1).toFixed(1) + '" y1="' + (110 + Math.sin(a) * r1).toFixed(1) +
-                     '" x2="' + (110 + Math.cos(a) * r2).toFixed(1) + '" y2="' + (110 + Math.sin(a) * r2).toFixed(1) + '"/>';
+    // --- dial ---------------------------------------------------------------
+    // Scale steps in Mbps. The head rescales itself when a real measurement is
+    // bigger than the current top of the scale, so the needle position always
+    // matches the number next to it.
+    var SCALES = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000];
+
+    function niceMax(v) {
+        for (var i = 0; i < SCALES.length; i++) {
+            if (v <= SCALES[i] * 0.92) return SCALES[i];
         }
-        return '<svg viewBox="0 0 220 126" aria-hidden="true">' +
-            '<path class="sl-arc" d="M20 110a90 90 0 0 1 180 0"/>' +
-            '<path class="sl-sweep" d="M20 110a90 90 0 0 1 180 0"/>' +
-            '<g class="sl-ticks">' + ticks + '</g>' +
-            '<g class="sl-needle"><line x1="110" y1="110" x2="110" y2="42"/><circle cx="110" cy="110" r="6"/></g>' +
-            '</svg>';
-    })();
-
-    var gaugeKey = 'running';
-
-    function gauge(e, key) {
-        if (key) gaugeKey = key;
-        var out = el('sl_out_' + e.id);
-        if (!out) return;
-        out.innerHTML = '<div class="sl-gauge">' + GAUGE_SVG +
-            '<div class="sl-gtx"><span id="sl_glab">' + esc(t(gaugeKey)) + '</span>' +
-            '<span class="sl-dots"><i></i><i></i><i></i></span></div></div>';
-        var lab = el('sl_glab');
-        if (lab) lab.setAttribute('aria-live', 'polite');
+        return SCALES[SCALES.length - 1];
     }
 
-    function gaugeLabel(key) {
-        gaugeKey = key;
-        var lab = el('sl_glab');
-        if (lab) lab.textContent = t(key);
+    function fmt1(v) {
+        if (v === null || v === undefined || isNaN(v)) return '—';
+        var s = Number(v).toFixed(1);
+        return lang === 'tr' ? s.replace('.', ',') : s;
+    }
+
+    function gauge(e, label) {
+        var out = el('sl_out_' + e.id);
+        if (!out) return;
+        var ticks = '';
+        for (var i = 0; i <= 10; i++) {
+            var a = Math.PI + (i / 10) * Math.PI;
+            var r1 = (i % 5 === 0) ? 63 : (i % 2 === 0 ? 69 : 73);
+            ticks += '<line x1="' + (110 + Math.cos(a) * r1).toFixed(1) + '" y1="' + (110 + Math.sin(a) * r1).toFixed(1) +
+                     '" x2="' + (110 + Math.cos(a) * 82).toFixed(1) + '" y2="' + (110 + Math.sin(a) * 82).toFixed(1) + '"/>';
+        }
+        out.innerHTML = '<div class="sl-gauge">' +
+            '<svg viewBox="0 0 220 134" aria-hidden="true">' +
+                '<path class="sl-arc" d="M20 110a90 90 0 0 1 180 0"/>' +
+                '<path class="sl-fill" id="sl_fill_' + e.id + '" d="M20 110a90 90 0 0 1 180 0"/>' +
+                '<g class="sl-ticks">' + ticks + '</g>' +
+                '<g class="sl-needle" id="sl_needle_' + e.id + '">' +
+                    '<line x1="110" y1="110" x2="110" y2="44"/><circle cx="110" cy="110" r="5.5"/></g>' +
+                '<text class="sl-scale" x="16" y="130">0</text>' +
+                '<text class="sl-scale" id="sl_max_' + e.id + '" x="204" y="130" text-anchor="end">' + e.scale + '</text>' +
+            '</svg>' +
+            '<div class="sl-dial"><b id="sl_val_' + e.id + '">—</b><span>Mbps</span></div>' +
+            '<div class="sl-gtx" id="sl_lab_' + e.id + '">' + esc(t(label)) + '</div>' +
+        '</div>';
+    }
+
+    function placeDial(e, speed) {
+        var f = (speed === null || speed === undefined) ? 0 : Math.max(0, Math.min(1, speed / e.scale));
+        var ng = el('sl_needle_' + e.id), fl = el('sl_fill_' + e.id);
+        if (ng) ng.style.transform = 'rotate(' + (-90 + 180 * f).toFixed(2) + 'deg)';
+        if (fl) fl.style.strokeDashoffset = (283 * (1 - f)).toFixed(1);
+    }
+
+    function dialStart(e, label) {
+        e.label = label;
+        e.scale = 100;
+        gauge(e, label);
+    }
+
+    function dialLive(e, speed, label) {
+        e.label = label;
+        if (speed !== null && speed !== undefined && speed > e.scale * 0.92) {
+            e.scale = niceMax(speed * 1.1);
+            var mt = el('sl_max_' + e.id);
+            if (mt) mt.textContent = e.scale;
+        }
+        placeDial(e, speed);
+        var v = el('sl_val_' + e.id);
+        if (v) v.textContent = fmt1(speed);
+        var l = el('sl_lab_' + e.id);
+        if (l && label) l.textContent = t(label);
+    }
+
+    // Final result: the needle sweeps from zero up to the measured value and
+    // the number counts with it. Nothing here is random.
+    function dialResult(e, speed, label) {
+        e.label = label;
+        e.scale = niceMax(speed || 0);
+        gauge(e, label);
+        var ng = el('sl_needle_' + e.id);
+        if (ng) void ng.offsetWidth;
+        placeDial(e, speed);
+        if (DIAL_ANIM) {
+            tweenNumber(el('sl_val_' + e.id), speed || 0, 700);
+        } else {
+            var v = el('sl_val_' + e.id);
+            if (v) v.textContent = fmt1(speed || 0);
+        }
+    }
+
+    function tweenNumber(node, target, ms) {
+        if (!node) return;
+        var t0 = performance.now();
+        function step(now) {
+            var p = Math.min(1, (now - t0) / ms);
+            node.textContent = fmt1(target * (1 - Math.pow(1 - p, 3)));
+            if (p < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
     }
 
     function card(e) {
@@ -311,6 +404,7 @@ local cat   = sl.load_catalog()
         el('sl_clean').textContent = t('clean');
         var rb = el('sl_remove');
         if (rb && !rb.disabled) rb.textContent = t('remove');
+        paintUpdate();
         document.documentElement.lang = lang;
         document.querySelectorAll('.sl-lang button').forEach(function (b) {
             b.classList.toggle('on', b.dataset.lang === lang);
@@ -320,12 +414,14 @@ local cat   = sl.load_catalog()
             if (!b) return;
             b.textContent = b.classList.contains('pending') ? '⤓ ' + t('run') : '▶ ' + t('run');
         });
-        var glab = el('sl_glab');
-        if (glab) glab.textContent = t(gaugeKey);
+        // Repaint the finished cards so their labels follow the language, but
+        // do it without replaying the needle sweep.
+        DIAL_ANIM = false;
         Object.keys(LAST).forEach(function (id) {
             var eng = CATALOG.engines.filter(function (x) { return x.id === id; })[0];
             if (eng) result(eng, LAST[id]);
         });
+        DIAL_ANIM = true;
     }
 
     function api(params) {
@@ -343,6 +439,8 @@ local cat   = sl.load_catalog()
         busy = on;
         var rb = el('sl_remove');
         if (rb) rb.disabled = on || removing;
+        var ub = el('sl_update');
+        if (ub) ub.disabled = on || removing || updating;
         CATALOG.engines.forEach(function (e) {
             var b = el('sl_btn_' + e.id);
             if (!b) return;
@@ -364,11 +462,14 @@ local cat   = sl.load_catalog()
         var out = el('sl_out_' + e.id);
         out.innerHTML = '';
 
-        var k = document.createElement('div');
-        k.className = 'sl-kpis';
-
         var dl = d.dl || {};
         var ul = d.ul || {};
+
+        // Ookla-style head: the needle sits on the measured download speed.
+        if (dl.mbps) dialResult(e, dl.mbps, 'dl');
+
+        var k = document.createElement('div');
+        k.className = 'sl-kpis';
 
         function kpi(label, value, sub) {
             var box = document.createElement('div');
@@ -421,6 +522,11 @@ local cat   = sl.load_catalog()
         polls++;
         api({ op: 'status' }).then(function (d) {
             if (d.status === 'running') {
+                var le = CATALOG.engines.filter(function (x) { return x.id === d.id; })[0];
+                if (le && d.live && d.live.speed != null) {
+                    if (!el('sl_needle_' + le.id)) dialStart(le, 'running');
+                    dialLive(le, d.live.speed, d.live.phase === 'ul' ? 'ul' : 'dl');
+                }
                 if (polls < 150) { setTimeout(poll, 1200); return; }
                 setBusy(false);
                 showError({ id: d.id }, 'Timed out.');
@@ -448,7 +554,8 @@ local cat   = sl.load_catalog()
         if (b) b.textContent = '⏳ ' + t(e.installed ? 'running' : 'fetch');
         el('sl_out_' + id).innerHTML = '';
         delete LAST[id];
-        gauge(e, e.installed ? 'running' : 'fetch');
+        e.scale = 100;
+        dialStart(e, e.installed ? 'running' : 'fetch');
 
         api({ op: 'run', id: id }).then(function (d) {
             if (d.status !== 'ok') {
@@ -458,7 +565,9 @@ local cat   = sl.load_catalog()
                 return;
             }
             if (b) b.textContent = '⏳ ' + t('running');
-            gaugeLabel('running');
+            var gl = el('sl_lab_' + id);
+            if (gl) gl.textContent = t('running');
+            e.label = 'running';
             markInstalled(id);
             polls = 0;
             setTimeout(poll, 700);
@@ -510,6 +619,8 @@ local cat   = sl.load_catalog()
         removing = true;
         b.disabled = true;
         b.textContent = t('removing');
+        var ub = el('sl_update');
+        if (ub) ub.disabled = true;
 
         api({ op: 'uninstall' }).then(function (d) {
             if (d.status !== 'ok') throw new Error(d.msg || 'failed');
@@ -518,11 +629,74 @@ local cat   = sl.load_catalog()
             removing = false;
             b.disabled = false;
             b.textContent = t('remove');
+            if (ub) ub.disabled = false;
             window.alert(t('removeFailed'));
         });
     });
 
+    // --- update button ------------------------------------------------------
+    function paintUpdate() {
+        var b = el('sl_update');
+        if (!b) return;
+        var v = el('sl_ver');
+        if (!UPDATE) {
+            b.textContent = '🔄 ' + t('check');
+            b.classList.remove('has');
+            return;
+        }
+        if (UPDATE.has_update) {
+            b.textContent = '⬆ ' + String(UPDATE.latest).replace(/^v/, '');
+            b.classList.add('has');
+            b.title = t('updateHint');
+            if (v) v.textContent = t('installedVer') + ' ' + String(UPDATE.current || '').replace(/-r\d+$/, '');
+        } else {
+            b.textContent = '🔄 ' + t('check');
+            b.classList.remove('has');
+            b.title = '';
+            if (v) v.textContent = UPDATE.current
+                ? t('installedVer') + ' ' + String(UPDATE.current).replace(/-r\d+$/, '') + ' · ' + t('upToDate')
+                : '';
+        }
+    }
+
+    function checkUpdate() {
+        var b = el('sl_update');
+        if (b) { b.disabled = true; b.textContent = '… ' + t('checking'); }
+        api({ op: 'updatecheck' }).then(function (d) {
+            UPDATE = (d && d.status === 'ok') ? d : null;
+            if (b) b.disabled = busy || removing || updating;
+            paintUpdate();
+        }).catch(function () {
+            UPDATE = null;
+            if (b) { b.disabled = busy || removing || updating; paintUpdate(); }
+        });
+    }
+
+    el('sl_update').addEventListener('click', function () {
+        var b = el('sl_update');
+        if (busy || removing || updating) return;
+
+        if (!UPDATE || !UPDATE.has_update) { checkUpdate(); return; }
+        if (!window.confirm(t('updateConfirm') + ' ' + String(UPDATE.latest).replace(/^v/, '') + '?')) return;
+
+        updating = true;
+        b.disabled = true;
+        b.textContent = t('updating');
+
+        api({ op: 'update' }).then(function (d) {
+            if (d.status !== 'ok') throw new Error(d.msg || 'failed');
+            b.textContent = t('installing');
+            setTimeout(function () { window.location.reload(); }, 16000);
+        }).catch(function () {
+            updating = false;
+            b.disabled = false;
+            paintUpdate();
+            window.alert(t('updateFailed'));
+        });
+    });
+
     render();
+    checkUpdate();
 
     // Restore state after a reload: a running test keeps polling and the
     // last result is shown again.
@@ -532,7 +706,7 @@ local cat   = sl.load_catalog()
             var b = el('sl_btn_' + d.id);
             if (b) b.textContent = '⏳ ' + t('running');
             var e = CATALOG.engines.filter(function (x) { return x.id === d.id; })[0];
-            if (e) gauge(e, 'running');
+            if (e) dialStart(e, 'running');
             polls = 0;
             setTimeout(poll, 1200);
             return;

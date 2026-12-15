@@ -39,8 +39,9 @@ unused tests take no flash space and nothing is written to NAND while testing.
   Ookla'nın ikili dosyası lisansı gereği paketle **dağıtılmaz**.
 - Sonuçlar tarayıcıda canlı güncellenir; testler arka planda çalışır, sayfayı
   kapatsanız da devam eder.
-- Test sürerken kartta Ookla tarzı yarım daire kadran döner; test bitince
-  yerini sonuç kartına bırakır.
+- Test sürerken kartta yarım daire kadran görünür: ibre ve sayı **o an ölçülen
+  gerçek hızı** gösterir (uydurma animasyon yok). Test bitince ibre ölçülen
+  indirme hızına oturur, altında indirme / yükleme / gecikme kutuları gelir.
 - Arayüz **TR / EN** dillerini destekler, seçim tarayıcıda saklanır.
 
 ### On-demand motorlar (NAND dostu)
@@ -94,6 +95,17 @@ uygulamanın altındaki **Paketi kaldır** düğmesi aynı paket yöneticisi kom
 Yani kaldırdıktan sonra cihaz, paket hiç kurulmamış gibi olur; tekrar
 kurulum sıfırdan başlar.
 
+### Güncelleme (tek tık)
+
+Sayfanın altında **Güncellemeyi denetle** düğmesi var. Yeni sürüm yayınlandığında
+düğme yeşil **⬆ 1.0.7** biçimine döner; bastığınızda son sürüm GitHub'dan indirilip
+cihaza kurulur ve sayfa kendini yeniler.
+
+- Hangi paket yöneticisi varsa (`opkg` / `apk`) ona göre doğru dosya indirilir.
+- Sürüm karşılaştırması sayısaldır (`1.0.10` > `1.0.9`).
+- Denetim sonucu 6 saat RAM'de tutulur, GitHub'ın anonim istek sınırı boşa gitmez.
+- Kurulumda ayarlarınız korunur; yalnızca RAM'deki motor önbelleği yenilenir.
+
 ### Kendi testinizi ekleyin
 
 `/etc/speedlab/engines.d/*.json` dosyalarına kendi tanımlarınızı bırakabilirsiniz:
@@ -125,7 +137,7 @@ Motor sözleşmesi: `KEY=VALUE` satırları basar, en sonda `ok=1` (veya hata i�
 - Ölçümler doğrudan ilgili platformun sunucusuna gider; SpeedLab kendi sunucusuna
   hiçbir veri göndermez.
 - İndirmeler `/dev/null`'a yapılır, yükleme gövdesi RAM'de üretilir.
-- Motorlar yalnızca sabitlenmiş bir sürüm etiketinden (`v1.0.4`) çekilir ve
+- Motorlar yalnızca sabitlenmiş bir sürüm etiketinden (`v1.0.7`) çekilir ve
   SHA-256 doğrulanmadan çalıştırılmaz.
 - TikTok yükleme ucu WAF tarafından kesilebilir; bu durumda arayüz "ölçülemedi"
   gösterir. Bu normaldir.
@@ -167,8 +179,10 @@ MIT — ayrıntılar [LICENSE](LICENSE).
   The Ookla binary is **not** redistributed because its licence forbids it.
 - Results update live in the browser; tests run in the background and survive
   page reloads.
-- While a test runs, an Ookla-style half-dial animates on the card; the
-  result replaces it when the test finishes.
+- While a test runs, a half-dial shows the speed being measured right now —
+  the needle and the number come from the live transfer, no fake animation.
+  When the test ends the needle settles on the measured download speed and the
+  download / upload / latency boxes appear below it.
 - UI supports **TR / EN**, the choice is stored in the browser.
 
 ### On-demand engines (flash friendly)
@@ -220,6 +234,17 @@ manager command, so both end the same way with nothing left behind:
 After removal the device behaves as if the package was never installed; a
 fresh install starts from scratch.
 
+### Update (one click)
+
+The footer has a **Check for updates** button. When a newer release exists it
+turns into a green **⬆ 1.0.7**; pressing it downloads the right asset for the
+package manager in use (`opkg` / `apk`), installs it and reloads the page.
+
+- Version comparison is numeric (`1.0.10` > `1.0.9`).
+- The check result is cached in RAM for six hours, so GitHub's anonymous rate
+  limit is not wasted.
+- Your settings survive the update; only the RAM engine cache is refreshed.
+
 ### Add your own test
 
 Drop JSON files into `/etc/speedlab/engines.d/`:
@@ -250,7 +275,7 @@ Engine contract: print `KEY=VALUE` lines and finish with `ok=1` (or `ok=0` plus
 - Measurements go straight to the platform's own servers; SpeedLab never sends
   data to a server of its own.
 - Downloads go to `/dev/null`; upload bodies are generated in RAM.
-- Engines are fetched from a pinned release tag (`v1.0.4`) and never run without
+- Engines are fetched from a pinned release tag (`v1.0.7`) and never run without
   a SHA-256 match.
 - TikTok's upload endpoint may be cut by its WAF; the UI then shows “not
   measured”. That is expected.

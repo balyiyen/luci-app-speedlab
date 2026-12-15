@@ -22,6 +22,8 @@ local BUSY      = RUN_DIR .. "/busy"
 local CURRENT   = RUN_DIR .. "/current"
 local CATALOG   = "/usr/share/speedlab/catalog.json"
 local EXTRA_DIR = "/etc/speedlab/engines.d"
+local REPO      = "balyiyen/luci-app-speedlab"
+local UPDATE_CACHE = RUN_DIR .. "/update.json"
 
 local SITE_RE = "^[a-z0-9_%-]+$"
 
@@ -169,6 +171,47 @@ local function parse_out(id)
     return t
 end
 
+-- curl's progress meter goes to stderr ("Dload/Upload ... current speed").
+-- Read the last complete line of the engine's stderr and report the current
+-- throughput, so the gauge shows real numbers instead of a fake sweep.
+local function meter_bytes(v)
+    local n, suf = tostring(v or ""):match("^(%d+%.?%d*)([kMG]?)$")
+    if not n then return nil end
+    n = tonumber(n)
+    if suf == "k" then return n * 1024 end
+    if suf == "M" then return n * 1048576 end
+    if suf == "G" then return n * 1073741824 end
+    return n
+end
+
+local function live_speed(id)
+    local raw = fs.readfile(OUT_DIR .. "/" .. id .. ".err")
+    if not raw or raw == "" then return nil end
+
+    local last
+    for line in raw:gmatch("[^\r\n]+") do last = line end
+    if not last then return nil end
+
+    local f = {}
+    for w in last:gmatch("%S+") do f[#f + 1] = w end
+
+    -- Reject headers and error lines: a meter line starts with a percentage.
+    if #f < 8 or not f[1]:match("^%d+$") then return nil end
+
+    local cur = meter_bytes(f[#f])
+    if not cur then return nil end
+
+    local xferd = meter_bytes(f[6]) or 0
+    local avg   = meter_bytes(xferd > 0 and f[8] or f[7]) or 0
+
+    return {
+        speed    = math.floor(cur * 8 / 1000000 + 0.5),  -- Mbps (integer)
+        avg      = math.floor(avg * 8 / 1000000 + 0.5),
+        phase    = (xferd > 0) and "ul" or "dl",
+        received = meter_bytes(f[4]) or 0
+    }
+end
+
 local function result_payload(id, t)
     local r = {
         status  = (t.ok == "1") and "ok" or "err",
@@ -207,7 +250,7 @@ end
 local function status_payload()
     local id = is_busy()
     if id then
-        return { status = "running", id = id }
+        return { status = "running", id = id, live = live_speed(id) }
     end
 
     id = current_id()
@@ -226,6 +269,94 @@ end
 local function check_token()
     local token = http.formvalue("token") or ""
     return token ~= "" and token == (dispatcher.context.authtoken or "")
+end
+
+-- --- self-update ---------------------------------------------------------
+-- The installed version is read from the package database; the newest
+-- published tag comes from GitHub. Versions are compared numerically so
+-- v1.0.10 is newer than v1.0.9 and the "-r1" release suffix is ignored.
+
+local function installed_version()
+    local raw = fs.readfile("/usr/lib/opkg/info/luci-app-speedlab.control")
+    if raw then
+        local v = raw:match("\nVersion:%s*([^\n]+)")
+        if v then return util.trim(v) end
+    end
+
+    raw = fs.readfile("/lib/apk/db/installed")
+    if raw then
+        local wanted = false
+        for line in raw:gmatch("[^\n]+") do
+            local p = line:match("^P:(.+)$")
+            if p then
+                wanted = (util.trim(p) == "luci-app-speedlab")
+            elseif wanted then
+                local v = line:match("^V:(.+)$")
+                if v then return util.trim(v) end
+            end
+        end
+    end
+
+    return nil
+end
+
+local function ver_parts(v)
+    local s = tostring(v or ""):match("^[vV]?([%d%.]+)") or "0"
+    local t = {}
+    for n in s:gmatch("%d+") do t[#t + 1] = tonumber(n) end
+    return t
+end
+
+local function ver_cmp(a, b)
+    local x, y = ver_parts(a), ver_parts(b)
+    for i = 1, math.max(#x, #y) do
+        local xi, yi = x[i] or 0, y[i] or 0
+        if xi ~= yi then return (xi > yi) and 1 or -1 end
+    end
+    return 0
+end
+
+-- All published tags, newest version first. Cached for six hours so polling
+-- the page does not burn GitHub's anonymous rate limit.
+local function remote_tags()
+    local cache = read_json(UPDATE_CACHE)
+    if cache and cache.ts and cache.tags and (os.time() - tonumber(cache.ts) or 0) < 21600 then
+        return cache.tags
+    end
+
+    local out = sys.exec("curl -fsSL --connect-timeout 6 --max-time 12 " ..
+        "-H 'User-Agent: luci-app-speedlab' " ..
+        "'https://api.github.com/repos/" .. REPO .. "/releases?per_page=30' 2>/dev/null")
+
+    local tags = {}
+    local ok = false
+    local pos = 1
+    while out and out ~= "" do
+        local s, e, tag = out:find('"tag_name"%s*:%s*"([^"]+)"', pos)
+        if not s then break end
+        local nxt = out:find('"tag_name"', e + 1) or (#out + 1)
+        local chunk = out:sub(e, nxt)
+        if not chunk:find('"prerelease"%s*:%s*true') and not chunk:find('"draft"%s*:%s*true') then
+            tags[#tags + 1] = tag
+            ok = true
+        end
+        pos = nxt
+    end
+
+    if not ok then return nil end
+
+    sys.call("mkdir -p " .. util.shellquote(RUN_DIR))
+    fs.writefile(UPDATE_CACHE, jsonc.stringify({ ts = os.time(), tags = tags }))
+
+    return tags
+end
+
+local function newest_tag(tags)
+    local best = nil
+    for _, tag in ipairs(tags or {}) do
+        if not best or ver_cmp(tag, best) > 0 then best = tag end
+    end
+    return best
 end
 
 local function fetch_engine(e, base)
@@ -322,6 +453,80 @@ function action_api()
     if op == "clean" then
         sys.call(CORE .. " clean >/dev/null 2>&1")
         http.write_json({ status = "ok" })
+        return
+    end
+
+    if op == "updatecheck" then
+        local cur  = installed_version()
+        local tags = remote_tags()
+        local best = newest_tag(tags)
+        local has  = (best and cur and ver_cmp(best, cur) > 0) and true or false
+        http.write_json({
+            status     = "ok",
+            current    = cur,
+            latest     = best,
+            has_update = has,
+            offline    = (tags == nil)
+        })
+        return
+    end
+
+    if op == "update" then
+        if is_busy() then
+            http.write_json({ status = "err", msg = "busy" })
+            return
+        end
+
+        local cur  = installed_version()
+        local best = newest_tag(remote_tags())
+        if not best or not best:match("^v?%d[%w%.%-]*$") or not cur or ver_cmp(best, cur) <= 0 then
+            http.write_json({ status = "err", msg = "latest" })
+            return
+        end
+
+        local apk   = (sys.call("command -v apk >/dev/null 2>&1") == 0)
+        local asset = apk and "luci-app-speedlab.apk" or "luci-app-speedlab.ipk"
+        local file  = "/tmp/speedlab-update." .. (apk and "apk" or "ipk")
+        local url   = string.format("https://github.com/%s/releases/download/%s/%s",
+                                    REPO, best, asset)
+
+        fs.unlink(file)
+        sys.call(string.format(
+            "curl -fSL --connect-timeout 8 --max-time 60 -o %s %s >/dev/null 2>&1",
+            util.shellquote(file), util.shellquote(url)))
+
+        local size = 0
+        local ok, st = pcall(fs.stat, file)
+        if ok and st then size = tonumber(st.size) or 0 end
+
+        if size < 4000 then
+            fs.unlink(file)
+            http.write_json({ status = "err", msg = "download" })
+            return
+        end
+
+        local install
+        if apk then
+            install = string.format("apk add --allow-untrusted %s", util.shellquote(file))
+        else
+            install = string.format("opkg install %s", util.shellquote(file))
+        end
+
+        -- Rebuild the RAM cache as well: a new release ships new engine
+        -- scripts and its catalog points at its own tag. Detached because the
+        -- upgrade replaces the files that serve this request.
+        local job = install .. " >/tmp/speedlab-update.log 2>&1; " ..
+            "rm -rf /tmp/speedlab/engines /tmp/speedlab/out /tmp/speedlab/current; " ..
+            "rm -f " .. util.shellquote(file)
+
+        local detach = ""
+        if sys.call("command -v setsid >/dev/null 2>&1") == 0 then
+            detach = "setsid "
+        end
+        sys.call(string.format("( %ssh -c %s >/dev/null 2>&1 & ) >/dev/null 2>&1",
+            detach, util.shellquote("sleep 3; " .. job)))
+
+        http.write_json({ status = "ok", version = best })
         return
     end
 

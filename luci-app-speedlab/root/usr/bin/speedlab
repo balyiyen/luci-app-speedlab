@@ -108,9 +108,12 @@ case "$1" in
 
         mkdir -p "$OUT_DIR" || exit 1
         : > "$OUT_DIR/$id.out"
+        : > "$OUT_DIR/$id.err"
         echo $$ > "$OUT_DIR/$id.pid"
 
-        sh "$eng" > "$OUT_DIR/$id.out" 2>/dev/null
+        # stderr is kept on purpose: curl writes its progress meter there and
+        # the LuCI gauge reads the last line as the live speed.
+        sh "$eng" > "$OUT_DIR/$id.out" 2> "$OUT_DIR/$id.err"
         rc=$?
 
         rm -f "$OUT_DIR/$id.pid"

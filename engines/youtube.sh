@@ -40,10 +40,12 @@ fi
 
 [ -n "$P" ] || fail "YouTube player script not found"
 
-R=$(curl -4 -o /dev/null -s -L -A "$UA" \
+# No -s on the throughput transfers: curl's progress meter on stderr feeds the
+# live gauge in LuCI.
+R=$(curl -4 -o /dev/null -L -A "$UA" \
     --connect-timeout 10 --max-time "$MAX_DL" --max-filesize 15728640 \
     -w "%{http_code} %{time_starttransfer} %{time_total} %{size_download}" \
-    "https://www.youtube.com$P" 2>/dev/null)
+    "https://www.youtube.com$P")
 
 set -- $R
 [ $# -ge 4 ] || fail "YouTube download could not be measured"
@@ -56,11 +58,11 @@ say dl_size "$4"
 say dl_small 0
 say dl_mbps "$(mbps "$4" "$(awk -v t="$3" -v f="$2" 'BEGIN { d = t - f; if (d < 0.05) d = t; print d }')")"
 
-R=$(head -c "$UL_BYTES" /dev/zero | curl -4 -o /dev/null -s -X POST \
+R=$(head -c "$UL_BYTES" /dev/zero | curl -4 -o /dev/null -X POST \
     --data-binary @- -H "Content-Type: application/json" -A "$UA" \
     --connect-timeout 10 --max-time "$MAX_UL" \
     -w "%{http_code} %{time_pretransfer} %{time_total} %{speed_upload} %{size_upload}" \
-    "https://www.youtube.com/youtubei/v1/log_event?alt=json" 2>/dev/null)
+    "https://www.youtube.com/youtubei/v1/log_event?alt=json")
 
 set -- $R
 [ $# -ge 5 ] || set -- 000 0 0 0 0
