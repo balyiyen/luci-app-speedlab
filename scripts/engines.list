@@ -5,4 +5,4 @@ youtube|YouTube|platform|#ff0033|Player script from YouTube's own CDN
 instagram|Instagram|platform|#dc2743|Largest asset on Instagram's own CDN
 tiktok|TikTok|platform|#111318|Mobile JS chunk from TikTok's own CDN
 general|General|general|#3498db|Line speed via Cloudflare endpoints
-ookla|Ookla|general|#f39c12|Official Speedtest CLI (user installed)
+ookla|Ookla|general|#f39c12|Official Speedtest CLI

@@ -26,39 +26,21 @@ if ! command -v speedtest >/dev/null 2>&1; then
     fail "Ookla CLI not installed. Install it from https://www.speedtest.net/apps/cli and retry."
 fi
 
-J=$(speedtest -f json --accept-license --accept-gdpr 2>/dev/null | tr -d '\r')
-[ -n "$J" ] || fail "Ookla CLI produced no output (licence not accepted?)"
+J=$(speedtest -f jsonl --accept-license --accept-gdpr 2>/dev/null | tr -d '\r' | grep '"type":"result"' | tail -n 1)
+[ -n "$J" ] || fail "Ookla CLI produced no result (licence not accepted?)"
 
-P=$(printf '%s' "$J" | awk '
-    BEGIN { mode = "" }
-    /"ping"[ ]*:/          { mode = "ping" }
-    /"download"[ ]*:/      { mode = "dl" }
-    /"upload"[ ]*:/        { mode = "ul" }
-    /"latency"[ ]*:/ && mode == "ping" {
-        line = $0; gsub(/[^0-9.]/, "", line); print line; exit
-    }')
+# The result line is compact JSON on one line, so pull the fields with sed.
+jfield() { printf '%s' "$J" | sed -n "$1"; }
 
-D=$(printf '%s' "$J" | awk '
-    BEGIN { mode = ""; n = 0 }
-    /"download"[ ]*:/ { mode = "dl" }
-    /"upload"[ ]*:/   { mode = "ul" }
-    /"bandwidth"[ ]*:/ {
-        line = $0; gsub(/[^0-9]/, "", line)
-        if (line == "") next
-        if (mode == "dl") { dl = line; n++ }
-        if (mode == "ul") { ul = line; n++ }
-    }
-    /"server"[ ]*:/   { mode = "server" }
-    END { printf "%s %s", (dl == "" ? 0 : dl), (ul == "" ? 0 : ul) }')
-
-set -- $D
-DL=$1
-UL=$2
+P=$(jfield 's/.*"ping":{[^}]*"latency":\([0-9.]*\).*/\1/p')
+DL=$(jfield 's/.*"download":{[^}]*"bandwidth":\([0-9]*\).*/\1/p')
+UL=$(jfield 's/.*"upload":{[^}]*"bandwidth":\([0-9]*\).*/\1/p')
+SRV=$(jfield 's/.*"server":{[^}]*"name":"\([^"]*\)".*/\1/p')
 
 [ "$DL" -gt 0 ] 2>/dev/null || fail "Ookla report has no download figure"
 
 # Ookla reports bytes/second in "bandwidth".
-say server "$(printf '%s' "$J" | awk '/"name"[ ]*:/ { line = $0; gsub(/^[^:]*:[ ]*"|",?$/, "", line); print line; exit }')"
+say server "$SRV"
 say ping "${P:-0}"
 say dl_mbps "$(awk -v b="$DL" 'BEGIN { printf "%.1f", b * 8 / 1000000 }')"
 say dl_size 0
