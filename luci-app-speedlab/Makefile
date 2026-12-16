@@ -2,7 +2,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-speedlab
-PKG_VERSION:=1.0.10
+PKG_VERSION:=1.0.11
 PKG_RELEASE:=1
 PKG_LICENSE:=MIT
 
@@ -45,6 +45,8 @@ rm -rf /tmp/speedlab
 rm -f  /tmp/speedlab-update.*
 rm -f  /etc/config/speedlab /etc/config/speedlab-opkg
 rm -rf /etc/speedlab
+# Only remove an Ookla CLI that this package installed (marker file).
+[ -f /usr/share/speedlab/.ookla-cli ] && rm -f /usr/bin/speedtest
 rm -rf /usr/share/speedlab
 rm -rf /usr/lib/lua/luci/view/speedlab
 rm -f  /etc/uci-defaults/40_luci-speedlab

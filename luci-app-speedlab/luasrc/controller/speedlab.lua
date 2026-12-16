@@ -532,6 +532,81 @@ function action_api()
         return
     end
 
+    -- One-click install of the official Ookla CLI. The binary is proprietary,
+    -- so it is downloaded from Ookla's own server at install time and never
+    -- bundled with this package.
+    if op == "ooklainstall" then
+        if is_busy() then
+            http.write_json({ status = "err", msg = "busy" })
+            return
+        end
+
+        local arch = util.trim(sys.exec("uname -m 2>/dev/null") or "")
+        local builds = {
+            x86_64 = "x86_64", amd64 = "x86_64",
+            aarch64 = "aarch64", arm64 = "aarch64",
+            armv7l = "armhf", armv7 = "armhf", armv8l = "armhf",
+            armv6l = "armel",
+            i386 = "i386", i686 = "i386"
+        }
+        local build = builds[arch]
+        if not build then
+            http.write_json({ status = "err", msg = "unsupported", arch = arch })
+            return
+        end
+
+        local url = "https://install.speedtest.net/app/cli/ookla-speedtest-1.2.0-linux-" .. build .. ".tgz"
+        local tgz = "/tmp/ookla-cli.tgz"
+        local dir = "/tmp/ookla-cli"
+
+        sys.call("rm -rf " .. util.shellquote(dir))
+        fs.unlink(tgz)
+        sys.call(string.format("mkdir -p %s", util.shellquote(dir)))
+
+        local rc = sys.call(string.format(
+            "curl -fSL --connect-timeout 8 --max-time 60 -o %s %s >/dev/null 2>&1",
+            util.shellquote(tgz), util.shellquote(url)))
+        if rc ~= 0 then
+            sys.call("rm -rf " .. util.shellquote(dir))
+            fs.unlink(tgz)
+            http.write_json({ status = "err", msg = "download" })
+            return
+        end
+
+        rc = sys.call(string.format("tar -xzf %s -C %s >/dev/null 2>&1",
+            util.shellquote(tgz), util.shellquote(dir)))
+        fs.unlink(tgz)
+        if rc ~= 0 then
+            sys.call("rm -rf " .. util.shellquote(dir))
+            http.write_json({ status = "err", msg = "extract" })
+            return
+        end
+
+        local ver = util.trim(sys.exec(string.format(
+            "%s/speedtest --version 2>/dev/null", util.shellquote(dir))) or "")
+        if not ver:match("Speedtest by Ookla") then
+            sys.call("rm -rf " .. util.shellquote(dir))
+            http.write_json({ status = "err", msg = "incompatible", arch = arch })
+            return
+        end
+
+        rc = sys.call(string.format(
+            "mv %s/speedtest /usr/bin/speedtest && chmod 755 /usr/bin/speedtest",
+            util.shellquote(dir)))
+        sys.call("rm -rf " .. util.shellquote(dir))
+
+        if rc ~= 0 then
+            http.write_json({ status = "err", msg = "install" })
+            return
+        end
+
+        -- Marker so removal only deletes a binary this package put there.
+        fs.writefile("/usr/share/speedlab/.ookla-cli", ver)
+
+        http.write_json({ status = "ok", version = (ver:match("([%d%.]+)")) })
+        return
+    end
+
     if op == "uninstall" then
         -- Remove through the same package manager call LuCI's Software page
         -- uses, so the package's own prerm/postrm hooks do the cleaning.

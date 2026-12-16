@@ -36,7 +36,9 @@ unused tests take no flash space and nothing is written to NAND while testing.
 - **Genel hız**: Cloudflare hız uçlarıyla hat testi (25 MB indirme, 5 MB
   yükleme, TCP gecikmesi).
 - **Ookla (isteğe bağlı)**: resmî `speedtest` CLI kuruluysa onu kullanır.
-  Ookla'nın ikili dosyası lisansı gereği paketle **dağıtılmaz**.
+  Ookla'nın ikili dosyası lisansı gereği paketle **dağıtılmaz**; test
+  çalıştırıldığında CLI yoksa kartta çıkan **Ookla CLI kur** düğmesi resmî
+  sunucudan (`install.speedtest.net`) indirip `/usr/bin/speedtest` olarak kurar.
 - Sonuçlar tarayıcıda canlı güncellenir; testler arka planda çalışır, sayfayı
   kapatsanız da devam eder.
 - Test sürerken kartta yarım daire kadran görünür: ibre ve sayı **o an ölçülen
@@ -89,6 +91,8 @@ uygulamanın altındaki **Paketi kaldır** düğmesi aynı paket yöneticisi kom
 - `/etc/config/speedlab` (ayarlar) silinir — güncellemelerde korunur, kaldırmada
   gider.
 - `/etc/speedlab/` (kendi motor tanımlarınız dahil) silinir.
+- Uygulama içinden kurduysanız Ookla CLI (`/usr/bin/speedtest`) de silinir;
+  kendiniz kurduysanız dokunulmaz.
 - RAM'deki `/tmp/speedlab` klasörü temizlenir, süren test durdurulur.
 - LuCI menü önbelleği temizlenir; menü hemen kaybolur.
 
@@ -98,7 +102,7 @@ kurulum sıfırdan başlar.
 ### Güncelleme (tek tık)
 
 Sayfanın altında **Güncellemeyi denetle** düğmesi var. Yeni sürüm yayınlandığında
-düğme yeşil **⬆ 1.0.10** biçimine döner; bastığınızda son sürüm GitHub'dan indirilip
+düğme yeşil **⬆ 1.0.11** biçimine döner; bastığınızda son sürüm GitHub'dan indirilip
 cihaza kurulur ve sayfa kendini yeniler.
 
 - Hangi paket yöneticisi varsa (`opkg` / `apk`) ona göre doğru dosya indirilir.
@@ -138,7 +142,7 @@ Motor sözleşmesi: `KEY=VALUE` satırları basar, en sonda `ok=1` (veya hata i�
 - Ölçümler doğrudan ilgili platformun sunucusuna gider; SpeedLab kendi sunucusuna
   hiçbir veri göndermez.
 - İndirmeler `/dev/null`'a yapılır, yükleme gövdesi RAM'de üretilir.
-- Motorlar yalnızca sabitlenmiş bir sürüm etiketinden (`v1.0.10`) çekilir ve
+- Motorlar yalnızca sabitlenmiş bir sürüm etiketinden (`v1.0.11`) çekilir ve
   SHA-256 doğrulanmadan çalıştırılmaz.
 - TikTok yükleme ucu WAF tarafından kesilebilir; bu durumda arayüz "ölçülemedi"
   gösterir. Bu normaldir.
@@ -176,8 +180,11 @@ MIT — ayrıntılar [LICENSE](LICENSE).
   CDN: real download speed, TTFB, total time and upload speed.
 - **General** test uses Cloudflare's speed endpoints (25 MB down, 5 MB up, TCP
   latency).
-- **Ookla (optional)** uses the official `speedtest` CLI if you installed it.
-  The Ookla binary is **not** redistributed because its licence forbids it.
+- **Ookla (optional)** uses the official `speedtest` CLI if it is installed.
+  The Ookla binary is **not** redistributed because its licence forbids it; if
+  the CLI is missing, the card offers an **Install Ookla CLI** button that
+  fetches the official build from `install.speedtest.net` into
+  `/usr/bin/speedtest`.
 - Results update live in the browser; tests run in the background and survive
   page reloads.
 - While a test runs, a half-dial shows the speed being measured right now —
@@ -229,6 +236,8 @@ manager command, so both end the same way with nothing left behind:
 - `/etc/config/speedlab` (settings) is deleted — kept across upgrades, gone on
   removal.
 - `/etc/speedlab/` (including your own engine drop-ins) is deleted.
+- The Ookla CLI (`/usr/bin/speedtest`) is deleted only if the app installed it;
+  a copy you installed yourself is left alone.
 - The RAM work dir `/tmp/speedlab` is cleared and a running test is stopped.
 - The LuCI menu cache is refreshed, so the menu entry disappears immediately.
 
@@ -238,7 +247,7 @@ fresh install starts from scratch.
 ### Update (one click)
 
 The footer has a **Check for updates** button. When a newer release exists it
-turns into a green **⬆ 1.0.10**; pressing it downloads the right asset for the
+turns into a green **⬆ 1.0.11**; pressing it downloads the right asset for the
 package manager in use (`opkg` / `apk`), installs it and reloads the page.
 
 - Version comparison is numeric (`1.0.10` > `1.0.9`).
@@ -276,7 +285,7 @@ Engine contract: print `KEY=VALUE` lines and finish with `ok=1` (or `ok=0` plus
 - Measurements go straight to the platform's own servers; SpeedLab never sends
   data to a server of its own.
 - Downloads go to `/dev/null`; upload bodies are generated in RAM.
-- Engines are fetched from a pinned release tag (`v1.0.10`) and never run without
+- Engines are fetched from a pinned release tag (`v1.0.11`) and never run without
   a SHA-256 match.
 - TikTok's upload endpoint may be cut by its WAF; the UI then shows “not
   measured”. That is expected.

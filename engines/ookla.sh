@@ -3,8 +3,9 @@
 # SpeedLab engine: Ookla Speedtest CLI, only if the user installed it.
 #
 # Ookla's binary is proprietary and may not be redistributed, so SpeedLab
-# never ships or downloads it. This engine simply uses /usr/bin/speedtest
-# when the user put it there.
+# never ships it. The LuCI page can download the official build from
+# install.speedtest.net on request; this engine just uses whatever
+# /usr/bin/speedtest is present.
 
 LC_ALL=C
 export LC_ALL
@@ -19,7 +20,7 @@ if ! command -v speedtest >/dev/null 2>&1; then
     fail "Ookla CLI not installed. Install it from https://www.speedtest.net/apps/cli and retry."
 fi
 
-J=$(speedtest -f json --accept-license --accept-gnu 2>/dev/null | tr -d '\r')
+J=$(speedtest -f json --accept-license --accept-gdpr 2>/dev/null | tr -d '\r')
 [ -n "$J" ] || fail "Ookla CLI produced no output (licence not accepted?)"
 
 P=$(printf '%s' "$J" | awk '

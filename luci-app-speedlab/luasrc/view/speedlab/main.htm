@@ -56,6 +56,7 @@ local cat   = sl.load_catalog()
 #sl_page .sl-kpi small { font-size: 10px; opacity: .6; display: block; margin-top: 2px; }
 #sl_page .sl-note { font-size: 10px; opacity: .6; margin-top: 6px; }
 #sl_page .sl-err { color: #e74c3c; font-size: 12px; }
+#sl_page .sl-ookla { display: block; margin-top: 8px; }
 #sl_page .sl-foot { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 11px; opacity: .75; flex-wrap: wrap; }
 #sl_page .sl-tg { text-decoration: none; border: 1px solid rgba(127,127,127,.4); border-radius: 7px; padding: 4px 9px; }
 #sl_page .sl-footactions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -172,6 +173,11 @@ local cat   = sl.load_catalog()
             updateFailed: 'Güncelleme kurulamadı. System → Software bölümünden yükleyin.',
             upToDate: 'güncel',
             installedVer: 'kurulu',
+            ooklaInstall: 'Ookla CLI kur',
+            ooklaInstalling: 'indiriliyor…',
+            ooklaConfirm: 'Ookla Speedtest CLI, Ookla\'nın resmî sunucusundan (install.speedtest.net) indirilip /usr/bin/speedtest olarak kurulsun mu? Ookla son kullanıcı sözleşmesi geçerlidir.',
+            ooklaDone: 'Ookla CLI kuruldu.',
+            ooklaFail: 'Ookla CLI kurulamadı. Elle kurmak için speedtest.net/apps/cli adresine bakın.',
             tg: 'Telegram',
             footnote: 'Motorlar SHA-256 ile doğrulanır.',
             notinstalled: 'kurulu değil',
@@ -213,6 +219,11 @@ local cat   = sl.load_catalog()
             updateFailed: 'Update failed. Install it from System → Software.',
             upToDate: 'up to date',
             installedVer: 'installed',
+            ooklaInstall: 'Install Ookla CLI',
+            ooklaInstalling: 'downloading…',
+            ooklaConfirm: 'Download the Ookla Speedtest CLI from Ookla\'s official server (install.speedtest.net) and install it as /usr/bin/speedtest? Ookla\'s end user licence applies.',
+            ooklaDone: 'Ookla CLI installed.',
+            ooklaFail: 'Could not install the Ookla CLI. See speedtest.net/apps/cli to install it by hand.',
             tg: 'Telegram',
             footnote: 'Engines are verified with SHA-256.',
             notinstalled: 'not fetched',
@@ -503,6 +514,37 @@ local cat   = sl.load_catalog()
         delete LAST[e.id];
         var out = el('sl_out_' + e.id);
         out.innerHTML = '<div class="sl-err">✖ ' + esc(msg || t('error')) + '</div>';
+        // The Ookla test needs a proprietary CLI. Instead of leaving the user
+        // with an error only, offer to fetch the official build from Ookla.
+        if (e.id === 'ookla' && String(msg || '').indexOf('Ookla CLI') !== -1) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.id = 'sl_ookla_install';
+            b.className = 'sl-clean sl-ookla';
+            b.textContent = '⇣ ' + t('ooklaInstall');
+            b.addEventListener('click', installOokla);
+            out.appendChild(b);
+        }
+    }
+
+    function installOokla() {
+        var b = el('sl_ookla_install');
+        if (!b || b.disabled) return;
+        if (!window.confirm(t('ooklaConfirm'))) return;
+
+        b.disabled = true;
+        b.textContent = '⏳ ' + t('ooklaInstalling');
+
+        api({ op: 'ooklainstall' }).then(function (d) {
+            if (d.status !== 'ok') throw new Error((d.msg || '') + (d.arch ? ' (' + d.arch + ')' : ''));
+            b.remove();
+            markInstalled('ookla');
+            var out = el('sl_out_ookla');
+            out.innerHTML = '<div class="sl-note">✔ ' + esc(t('ooklaDone') + ' ' + (d.version || '')) + '</div>';
+        }).catch(function (err) {
+            if (b) { b.disabled = false; b.textContent = '⇣ ' + t('ooklaInstall'); }
+            window.alert(t('ooklaFail') + '\n' + ((err && err.message) || ''));
+        });
     }
 
     function markInstalled(id) {

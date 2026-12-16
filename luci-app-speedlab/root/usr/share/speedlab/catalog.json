@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "base": "https://raw.githubusercontent.com/balyiyen/luci-app-speedlab/v1.0.10/",
+  "base": "https://raw.githubusercontent.com/balyiyen/luci-app-speedlab/v1.0.11/",
   "engines": [
     { "id": "youtube", "name": "YouTube", "group": "platform", "color": "#ff0033", "size": 2664, "sha256": "11139be428aaf622a4e7701c3154c26f29893566bc07eee838cbec70ea62f14a", "path": "engines/youtube.sh", "desc": "Player script from YouTube's own CDN" },
     { "id": "instagram", "name": "Instagram", "group": "platform", "color": "#dc2743", "size": 2842, "sha256": "10187db74dbb287acf47ffb4e49a3849d49c0e06a61162dbeb4a9a6db8a2de37", "path": "engines/instagram.sh", "desc": "Largest asset on Instagram's own CDN" },
     { "id": "tiktok", "name": "TikTok", "group": "platform", "color": "#111318", "size": 3663, "sha256": "1a5bf6248f571474f18ecc9df6cec93a95dc932f6c2f7ce0a3111cb39286365a", "path": "engines/tiktok.sh", "desc": "Mobile JS chunk from TikTok's own CDN" },
     { "id": "general", "name": "General", "group": "general", "color": "#3498db", "size": 2729, "sha256": "b1fc0f61a98c816e34aafb3b1eee4b832b485d51d689d57be4956f8856282f87", "path": "engines/general.sh", "desc": "Line speed via Cloudflare endpoints" },
-    { "id": "ookla", "name": "Ookla", "group": "general", "color": "#f39c12", "size": 2099, "sha256": "a26e60d4463d014b110bf3c43fa0391aa504901cc62b682141c43fd69a25ff8e", "path": "engines/ookla.sh", "desc": "Official Speedtest CLI (user installed)" }
+    { "id": "ookla", "name": "Ookla", "group": "general", "color": "#f39c12", "size": 2165, "sha256": "8680500ebfb910aeae04d8f2fcb4d291ec7bde492f3e485eaa485ffb67efb2a4", "path": "engines/ookla.sh", "desc": "Official Speedtest CLI (user installed)" }
   ]
 }
