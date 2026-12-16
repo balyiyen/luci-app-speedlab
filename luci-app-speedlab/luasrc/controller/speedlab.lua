@@ -1,9 +1,10 @@
 -- SPDX-License-Identifier: MIT
 -- SpeedLab - LuCI controller.
 --
--- Engines are fetched on demand into /tmp (tmpfs) and verified with
--- SHA-256 before they run, so a router that never runs a test never stores
--- that test's code.
+-- Engines are downloaded once into /usr/share/speedlab/engines and verified
+-- with SHA-256 before they run, so later tests reuse the cached copy. The
+-- package's postrm removes that directory, so an uninstall leaves nothing
+-- behind. A test that was never run has no code on the device.
 
 module("luci.controller.speedlab", package.seeall)
 
@@ -16,8 +17,8 @@ local dispatcher = require "luci.dispatcher"
 
 local CORE      = "/usr/bin/speedlab"
 local RUN_DIR   = "/tmp/speedlab"
-local ENG_DIR   = RUN_DIR .. "/engines"
 local OUT_DIR   = RUN_DIR .. "/out"
+local ENG_DIR   = "/usr/share/speedlab/engines"
 local BUSY      = RUN_DIR .. "/busy"
 local CURRENT   = RUN_DIR .. "/current"
 local CATALOG   = "/usr/share/speedlab/catalog.json"
@@ -362,7 +363,12 @@ local function newest_tag(tags)
 end
 
 local function fetch_engine(e, base)
-    if fs.access(ENG_DIR .. "/" .. e.id .. ".sh") then return true end
+    -- Engines are kept on persistent storage, so check the cached copy
+    -- against the catalog checksum first; only a new or changed engine is
+    -- downloaded again.
+    local cached = sys.call(string.format("%s verify %s %s >/dev/null 2>&1",
+        CORE, util.shellquote(e.id), util.shellquote(e.sha256))) == 0
+    if cached then return true end
     if not base or base == "" then return false, "No engine base URL configured." end
 
     local url = base .. e.path
@@ -514,11 +520,11 @@ function action_api()
             install = string.format("opkg install %s", util.shellquote(file))
         end
 
-        -- Rebuild the RAM cache as well: a new release ships new engine
-        -- scripts and its catalog points at its own tag. Detached because the
-        -- upgrade replaces the files that serve this request.
+        -- Drop the RAM copy of results/state. Cached engines live on
+        -- persistent storage now; the new catalog's checksums decide whether
+        -- any of them needs a fresh download on the next run.
         local job = install .. " >/tmp/speedlab-update.log 2>&1; " ..
-            "rm -rf /tmp/speedlab/engines /tmp/speedlab/out /tmp/speedlab/current; " ..
+            "rm -rf /tmp/speedlab/out /tmp/speedlab/current /tmp/speedlab/busy; " ..
             "rm -f " .. util.shellquote(file)
 
         local detach = ""

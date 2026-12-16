@@ -140,7 +140,7 @@ local cat   = sl.load_catalog()
 
     var DICT = {
         tr: {
-            intro: 'Butonlar başta soluk durur; basınca yalnızca o testin motoru RAM\'e iner. NAND\'a hiçbir şey yazılmaz, kullanılmayan test kodu cihazda durmaz.',
+            intro: 'Butonlar başta soluk durur; basınca yalnızca o testin motoru bir kez indirilip cihazda kalır. Sonraki testlerde yeniden indirilmez.',
             platform: 'Platform Testleri',
             general: 'Genel Hız',
             run: 'Test et',
@@ -158,10 +158,10 @@ local cat   = sl.load_catalog()
             small: 'Küçük örnek kullanıldı, sonuç düşük güvenilirlikte.',
             note: 'Ölçüm platformun kendi sunucusuna yapıldı; genel hat hızından farklı çıkabilir.',
             size: 'boyut',
-            clean: 'RAM\'deki motorları temizle',
-            cleaned: 'Motorlar RAM\'den silindi.',
+            clean: 'Motorları temizle',
+            cleaned: 'İndirilen motorlar silindi; sonraki testte yeniden indirilir.',
             remove: 'Paketi kaldır',
-            removeConfirm: 'SpeedLab tamamen kaldırılsın mı? Ayarları ve motor önbelleği de silinecek, geride hiçbir şey kalmayacak.',
+            removeConfirm: 'SpeedLab tamamen kaldırılsın mı? Ayarları, indirilen motorlar ve uygulamanın kurduğu Ookla CLI silinir; geride hiçbir şey kalmaz.',
             removing: 'Kaldırılıyor…',
             removeFailed: 'Kaldırma başlatılamadı. System → Software bölümünden deneyin.',
             check: 'Güncellemeyi denetle',
@@ -186,7 +186,7 @@ local cat   = sl.load_catalog()
             error: 'Hata'
         },
         en: {
-            intro: 'Buttons start faded; pressing one downloads only that test\'s engine into RAM. Nothing is written to flash and unused test code never sits on the device.',
+            intro: 'Buttons start faded; pressing one downloads that test\'s engine once and keeps it on the device. Later tests reuse it.',
             platform: 'Platform tests',
             general: 'General speed',
             run: 'Run test',
@@ -204,10 +204,10 @@ local cat   = sl.load_catalog()
             small: 'Small sample used, lower confidence.',
             note: 'Measured against the platform\'s own server; may differ from raw line speed.',
             size: 'size',
-            clean: 'Clear engines from RAM',
-            cleaned: 'Engines removed from RAM.',
+            clean: 'Clear engines',
+            cleaned: 'Downloaded engines deleted; the next test downloads them again.',
             remove: 'Uninstall package',
-            removeConfirm: 'Remove SpeedLab completely? Its settings and engine cache will be deleted too; nothing will be left behind.',
+            removeConfirm: 'Remove SpeedLab completely? Its settings, downloaded engines and the Ookla CLI it installed will be deleted; nothing will be left behind.',
             removing: 'Removing…',
             removeFailed: 'Could not start the removal. Try System → Software.',
             check: 'Check for updates',

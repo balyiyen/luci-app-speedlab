@@ -9,8 +9,10 @@ use* load, not just a generic speed-test server. It ships three platform tests
 (YouTube, Instagram, TikTok), a general line test, and optional support for the
 official Ookla CLI if you install it yourself.
 
-Test engines are **downloaded on demand into RAM** when you press a button, so
-unused tests take no flash space and nothing is written to NAND while testing.
+A test engine is downloaded **once**, the first time you press its button, and
+then stays on the device (`/usr/share/speedlab/engines`). Later runs reuse it;
+an update only re-downloads an engine whose checksum changed. Uninstalling the
+package deletes every downloaded engine.
 
 ### ⬇️ İndir / Download
 
@@ -46,15 +48,17 @@ unused tests take no flash space and nothing is written to NAND while testing.
   indirme hızına oturur, altında indirme / yükleme / gecikme kutuları gelir.
 - Arayüz **TR / EN** dillerini destekler, seçim tarayıcıda saklanır.
 
-### On-demand motorlar (NAND dostu)
+### Motorlar (bir kez indirilir)
 
 Paket yalnızca arayüzü ve `speedlab` çekirdeğini taşır (~35 KB). Butonlar başta
 soluk görünür ve `⤓` işareti taşır. Basınca **yalnızca o testin motoru** (2–5 KB)
-indirilir, SHA-256 ile doğrulanır ve `/tmp` (RAM) içinde çalıştırılır.
+indirilir, SHA-256 ile doğrulanır ve `/usr/share/speedlab/engines` içinde kalır.
+Sonraki testler aynı dosyayı yeniden indirmeden kullanır.
 
-- NAND'a hiçbir şey yazılmaz.
+- Bir motor yalnızca ilk kullanımda (veya güncellemede checksum değiştiyse) iner.
 - Kullanılmayan test kodu cihazda durmaz.
-- "RAM'deki motorları temizle" düğmesi her şeyi siler.
+- "Motorları temizle" düğmesi indirilen motorları siler; sonraki testte yeniden iner.
+- Paket kaldırılınca indirilen tüm motorlar da silinir.
 - Motor indirme adresi `uci` ile değiştirilebilir:
   `uci set speedlab.main.engine_base='https://.../main/'`
 
@@ -91,6 +95,7 @@ uygulamanın altındaki **Paketi kaldır** düğmesi aynı paket yöneticisi kom
 - `/etc/config/speedlab` (ayarlar) silinir — güncellemelerde korunur, kaldırmada
   gider.
 - `/etc/speedlab/` (kendi motor tanımlarınız dahil) silinir.
+- `/usr/share/speedlab/` (indirilen motorlar ve katalog) silinir.
 - Uygulama içinden kurduysanız Ookla CLI (`/usr/bin/speedtest`) de silinir;
   kendiniz kurduysanız dokunulmaz.
 - RAM'deki `/tmp/speedlab` klasörü temizlenir, süren test durdurulur.
@@ -102,14 +107,15 @@ kurulum sıfırdan başlar.
 ### Güncelleme (tek tık)
 
 Sayfanın altında **Güncellemeyi denetle** düğmesi var. Yeni sürüm yayınlandığında
-düğme yeşil **⬆ 1.0.13** biçimine döner; bastığınızda son sürüm GitHub'dan indirilip
+düğme yeşil **⬆ 1.0.14** biçimine döner; bastığınızda son sürüm GitHub'dan indirilip
 cihaza kurulur ve sayfa kendini yeniler.
 
 - Hangi paket yöneticisi varsa (`opkg` / `apk`) ona göre doğru dosya indirilir.
 - Sürüm karşılaştırması sayısaldır (`1.0.10` > `1.0.9`).
 - Denetim normalde 15 dakika RAM'de tutulur; düğmeye bastığınızda hemen
   yeniden denetlenir, GitHub'ın anonim istek sınırı boşa gitmez.
-- Kurulumda ayarlarınız korunur; yalnızca RAM'deki motor önbelleği yenilenir.
+- Kurulumda ayarlarınız ve indirilmiş motorlarınız korunur; yalnızca checksum'ı
+  değişen motor yeniden indirilir.
 
 ### Kendi testinizi ekleyin
 
@@ -142,7 +148,7 @@ Motor sözleşmesi: `KEY=VALUE` satırları basar, en sonda `ok=1` (veya hata i�
 - Ölçümler doğrudan ilgili platformun sunucusuna gider; SpeedLab kendi sunucusuna
   hiçbir veri göndermez.
 - İndirmeler `/dev/null`'a yapılır, yükleme gövdesi RAM'de üretilir.
-- Motorlar yalnızca sabitlenmiş bir sürüm etiketinden (`v1.0.13`) çekilir ve
+- Motorlar yalnızca sabitlenmiş bir sürüm etiketinden (`v1.0.14`) çekilir ve
   SHA-256 doğrulanmadan çalıştırılmaz.
 - TikTok yükleme ucu WAF tarafından kesilebilir; bu durumda arayüz "ölçülemedi"
   gösterir. Bu normaldir.
@@ -193,15 +199,17 @@ MIT — ayrıntılar [LICENSE](LICENSE).
   download / upload / latency boxes appear below it.
 - UI supports **TR / EN**, the choice is stored in the browser.
 
-### On-demand engines (flash friendly)
+### Engines (downloaded once)
 
 The package only carries the UI and the `speedlab` core (~35 KB). Buttons start
 faded with a `⤓` mark. Pressing one downloads **only that test's engine**
-(2–5 KB), verifies its SHA-256 and runs it from `/tmp` (RAM).
+(2–5 KB), verifies its SHA-256 and keeps it in `/usr/share/speedlab/engines`.
+Later runs reuse the cached copy.
 
-- Nothing is written to flash.
+- An engine is downloaded on first use only (or when an update changes its checksum).
 - Unused test code never sits on the device.
-- “Clear engines from RAM” removes everything.
+- “Clear engines” deletes the downloaded engines; the next test downloads them again.
+- Uninstalling the package deletes every downloaded engine.
 - The engine base URL can be overridden:
   `uci set speedlab.main.engine_base='https://.../main/'`
 
@@ -236,6 +244,7 @@ manager command, so both end the same way with nothing left behind:
 - `/etc/config/speedlab` (settings) is deleted — kept across upgrades, gone on
   removal.
 - `/etc/speedlab/` (including your own engine drop-ins) is deleted.
+- `/usr/share/speedlab/` (downloaded engines and the catalog) is deleted.
 - The Ookla CLI (`/usr/bin/speedtest`) is deleted only if the app installed it;
   a copy you installed yourself is left alone.
 - The RAM work dir `/tmp/speedlab` is cleared and a running test is stopped.
@@ -247,13 +256,14 @@ fresh install starts from scratch.
 ### Update (one click)
 
 The footer has a **Check for updates** button. When a newer release exists it
-turns into a green **⬆ 1.0.13**; pressing it downloads the right asset for the
+turns into a green **⬆ 1.0.14**; pressing it downloads the right asset for the
 package manager in use (`opkg` / `apk`), installs it and reloads the page.
 
 - Version comparison is numeric (`1.0.10` > `1.0.9`).
 - The check is cached in RAM for 15 minutes; pressing the button checks again
   immediately, so GitHub's anonymous rate limit is not wasted.
-- Your settings survive the update; only the RAM engine cache is refreshed.
+- Your settings and downloaded engines survive the update; only an engine whose
+  checksum changed is downloaded again.
 
 ### Add your own test
 
@@ -285,7 +295,7 @@ Engine contract: print `KEY=VALUE` lines and finish with `ok=1` (or `ok=0` plus
 - Measurements go straight to the platform's own servers; SpeedLab never sends
   data to a server of its own.
 - Downloads go to `/dev/null`; upload bodies are generated in RAM.
-- Engines are fetched from a pinned release tag (`v1.0.13`) and never run without
+- Engines are fetched from a pinned release tag (`v1.0.14`) and never run without
   a SHA-256 match.
 - TikTok's upload endpoint may be cut by its WAF; the UI then shows “not
   measured”. That is expected.
