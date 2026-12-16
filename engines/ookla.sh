@@ -16,6 +16,12 @@ fail() { say ok 0; say err "$1"; exit 1; }
 say site ookla
 say started "$(date +%s)"
 
+# The CLI keeps its settings under $HOME and aborts when HOME is unset, which
+# is exactly how LuCI/uhttpd starts the engine. Give it a writable directory.
+[ -n "$HOME" ] || HOME="/tmp/speedlab/ookla-home"
+mkdir -p "$HOME" 2>/dev/null
+export HOME
+
 if ! command -v speedtest >/dev/null 2>&1; then
     fail "Ookla CLI not installed. Install it from https://www.speedtest.net/apps/cli and retry."
 fi

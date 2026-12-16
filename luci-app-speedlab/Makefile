@@ -2,7 +2,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-speedlab
-PKG_VERSION:=1.0.11
+PKG_VERSION:=1.0.12
 PKG_RELEASE:=1
 PKG_LICENSE:=MIT
 
@@ -43,6 +43,7 @@ case "$$1" in *upgrade*) exit 0 ;; esac
 
 rm -rf /tmp/speedlab
 rm -f  /tmp/speedlab-update.*
+rm -rf /tmp/ookla-home
 rm -f  /etc/config/speedlab /etc/config/speedlab-opkg
 rm -rf /etc/speedlab
 # Only remove an Ookla CLI that this package installed (marker file).

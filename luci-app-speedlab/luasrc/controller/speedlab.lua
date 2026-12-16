@@ -582,8 +582,12 @@ function action_api()
             return
         end
 
-        local ver = util.trim(sys.exec(string.format(
-            "%s/speedtest --version 2>/dev/null", util.shellquote(dir))) or "")
+        local home = "/tmp/ookla-home"
+        sys.call("mkdir -p " .. util.shellquote(home))
+
+        local vcmd = string.format("HOME=%s %s/speedtest --version 2>/dev/null",
+            util.shellquote(home), util.shellquote(dir))
+        local ver = util.trim(sys.exec(vcmd) or "")
         if not ver:match("Speedtest by Ookla") then
             sys.call("rm -rf " .. util.shellquote(dir))
             http.write_json({ status = "err", msg = "incompatible", arch = arch })

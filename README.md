@@ -102,7 +102,7 @@ kurulum sıfırdan başlar.
 ### Güncelleme (tek tık)
 
 Sayfanın altında **Güncellemeyi denetle** düğmesi var. Yeni sürüm yayınlandığında
-düğme yeşil **⬆ 1.0.11** biçimine döner; bastığınızda son sürüm GitHub'dan indirilip
+düğme yeşil **⬆ 1.0.12** biçimine döner; bastığınızda son sürüm GitHub'dan indirilip
 cihaza kurulur ve sayfa kendini yeniler.
 
 - Hangi paket yöneticisi varsa (`opkg` / `apk`) ona göre doğru dosya indirilir.
@@ -142,7 +142,7 @@ Motor sözleşmesi: `KEY=VALUE` satırları basar, en sonda `ok=1` (veya hata i�
 - Ölçümler doğrudan ilgili platformun sunucusuna gider; SpeedLab kendi sunucusuna
   hiçbir veri göndermez.
 - İndirmeler `/dev/null`'a yapılır, yükleme gövdesi RAM'de üretilir.
-- Motorlar yalnızca sabitlenmiş bir sürüm etiketinden (`v1.0.11`) çekilir ve
+- Motorlar yalnızca sabitlenmiş bir sürüm etiketinden (`v1.0.12`) çekilir ve
   SHA-256 doğrulanmadan çalıştırılmaz.
 - TikTok yükleme ucu WAF tarafından kesilebilir; bu durumda arayüz "ölçülemedi"
   gösterir. Bu normaldir.
@@ -247,7 +247,7 @@ fresh install starts from scratch.
 ### Update (one click)
 
 The footer has a **Check for updates** button. When a newer release exists it
-turns into a green **⬆ 1.0.11**; pressing it downloads the right asset for the
+turns into a green **⬆ 1.0.12**; pressing it downloads the right asset for the
 package manager in use (`opkg` / `apk`), installs it and reloads the page.
 
 - Version comparison is numeric (`1.0.10` > `1.0.9`).
@@ -285,7 +285,7 @@ Engine contract: print `KEY=VALUE` lines and finish with `ok=1` (or `ok=0` plus
 - Measurements go straight to the platform's own servers; SpeedLab never sends
   data to a server of its own.
 - Downloads go to `/dev/null`; upload bodies are generated in RAM.
-- Engines are fetched from a pinned release tag (`v1.0.11`) and never run without
+- Engines are fetched from a pinned release tag (`v1.0.12`) and never run without
   a SHA-256 match.
 - TikTok's upload endpoint may be cut by its WAF; the UI then shows “not
   measured”. That is expected.
