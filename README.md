@@ -1,8 +1,20 @@
-# SpeedLab
+<p align="center">
+  <img src="docs/kapak.jpg" alt="Gece sarayı" width="100%">
+</p>
 
-🇹🇷 [Türkçe](#türkçe) · 🇬🇧 [English](#english)
+<h1 align="center">SpeedLab</h1>
 
-[![build](https://github.com/balyiyen/luci-app-speedlab/actions/workflows/build.yml/badge.svg)](https://github.com/balyiyen/luci-app-speedlab/actions/workflows/build.yml)
+<p align="center"><i>Gerçekten kullandığın siteler ne kadar hızlı?</i></p>
+
+<p align="center">
+  <a href="https://github.com/balyiyen/luci-app-speedlab/actions/workflows/build.yml"><img alt="build" src="https://github.com/balyiyen/luci-app-speedlab/actions/workflows/build.yml/badge.svg"></a>
+  <img alt="" src="https://img.shields.io/badge/OpenWrt-LuCI-c9a24a?style=flat-square">
+  <img alt="" src="https://img.shields.io/badge/TR%20%2F%20EN-2b2620?style=flat-square">
+</p>
+
+<p align="center"><img src="docs/ayrac.svg" alt="" width="360"></p>
+
+<p align="center">🇹🇷 <a href="#türkçe">Türkçe</a> · 🇬🇧 <a href="#english">English</a></p>
 
 **SpeedLab** is a small LuCI app that measures how fast *the sites you actually
 use* load, not just a generic speed-test server. It ships three platform tests
@@ -324,8 +336,12 @@ tags.
 
 MIT — see [LICENSE](LICENSE).
 
----
+<p align="center"><img src="docs/ayrac.svg" alt="" width="360"></p>
 
-💬 [Telegram](https://t.me/yeb_dbm)
+<p align="center">
+  <b>balyiyen</b> · <a href="https://t.me/yeb_dbm">Telegram</a> · <a href="https://github.com/balyiyen?tab=repositories">More tools</a>
+</p>
 
-> This project was built with vibecoding.
+<p align="center"><sub>Built with vibecoding.</sub></p>
+
+<p align="center"><sub>Cover photo: Topkapı Palace Harem — <a href="https://commons.wikimedia.org/wiki/File:Topkapi_Palace_Harem_Interior_Rococo_Room.jpg">Emirrnk1</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></sub></p>
